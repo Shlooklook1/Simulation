@@ -58,14 +58,15 @@ These extend the team's working assumptions document:
    interrupts room preparation. Requests of one operator are served FIFO by creation time.
 6. An interrupted preparation returns to the front of the prep queue with +1 minute.
 7. At 17:00 a morning operator finishes a briefing / hint before leaving; a preparation is
-   interrupted. The operator's groups (with their waiting hint requests and their original
+   interrupted. Immediately at 17:00 the operator's groups (with their waiting hint requests and their original
    request times) move one by one to the evening operator with the fewest groups.
 8. The evening shift stays after 22:30 until all games are over and all rooms are prepared.
    That time counts in utilization (numerator and denominator); room occupancy counts only
    official hours (10:00–22:30).
 9. Events at the same time are handled in this order: end of hint, end of briefing, end of
    preparation, end of stage, game timeout, hint request, offer check, shift end, shift
-   start, arrival.
+   start, arrival. Free operators get new tasks only after all events of that moment are
+   handled (e.g. all morning shifts end at 17:00 before anything is assigned).
 
 ## Policies
 
@@ -74,8 +75,9 @@ These extend the team's working assumptions document:
 - **Smart** (ours): tasks by urgency — (1) briefings whose room is ready, (2) preparation of a
   room whose next group has arrived or whose slot is close, (3) other briefings, (4) other
   preparations by earliest next slot. Operators are chosen by a load weighted by the
-  independence of their groups (low-independence groups ask for more hints); near 17:00,
-  new groups go to evening operators to avoid handovers.
+  independence of their groups (low-independence groups ask for more hints). A rule that sent
+  new groups to evening operators before 17:00 was tested and switched off
+  (`HANDOVER_WINDOW = 0`): it lowered the success rate by 0.7%.
 
 ## Packages
 

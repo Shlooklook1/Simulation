@@ -57,15 +57,15 @@ class SmartPolicy:
            bookings today come last (end-of-day prep).
     2. Operator choice by weighted load instead of group count: a low-independence group
        asks for more hints than a high one, so it weighs more (HINT_WEIGHT).
-       - briefing: the free operator with the lowest load; operators whose shift ends within
-         HANDOVER_WINDOW are used only if nobody else is free (avoids handing groups over
-         at 17:00, which can send their hints to a busier operator).
+       - briefing: the free operator with the lowest load. (HANDOVER_WINDOW can keep new groups
+         away from operators whose shift ends soon; it is off (0) because tests showed it
+         lowers the success rate: -0.68% vs. -0.03% without it, over 50 weeks.)
        - prep: the free operator with the lowest load, so preps are interrupted less often
          by hints (each interruption costs +1 minute).
     """
     name = "smart"
     URGENT_SLACK = 10
-    HANDOVER_WINDOW = 60
+    HANDOVER_WINDOW = 0       # minutes; 0 = rule off (60 was tested, see docstring)
     # roughly proportional to the expected hint demand of a group per Table 7
     HINT_WEIGHT = {"low": 1.5, "medium": 1.0, "high": 0.6}
 
