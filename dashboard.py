@@ -969,9 +969,9 @@ function getDayBounds() {
 // ---------- setup ----------
 function initUI() {
   readColours();
-  const sumTxt = DATA.summary ? `, ${DATA.summary.weeks} שבועות בסיכום` : "";
+  const nWeeks = DATA.summary ? DATA.summary.weeks : null;
   document.getElementById("subtitle").textContent =
-    `סימולציית מתחם חדרי הבריחה, שבוע לדוגמה ${META.week}${sumTxt}`;
+    `סימולציית מתחם חדרי הבריחה, מוצג שבוע ${META.week + 1}${nWeeks ? ` מתוך ${nWeeks}` : ""}`;
   if (!DATA.summary) document.getElementById("tabSummary").classList.add("hidden");
 
   const dayBar = document.getElementById("dayBar");
