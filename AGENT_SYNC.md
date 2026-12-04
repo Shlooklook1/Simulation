@@ -121,3 +121,11 @@ No core files touched.
    - Section 2 (~1 page) covers the system description (hours, 5 rooms, booking/slot mechanics, arrival process, 2 shifts, 3 operator task types & hint rules) + full KPI definitions table for Metrics 1–5 + supporting operational diagnostics.
    - Section 5 (~0.5 page) covers the headline synthesis (Base vs `SmartPolicy`), explicit 50-week CRN model credibility discussion (strengths + limitations/validation caveat), and 4 concrete Part B recommendations (09:50 morning shift start, peak evening staffing 18:45–21:15, weekend/evening capacity & preference-aware assignment, difficulty/hint-timing calibration).
 3. **Project readiness status:** All 5 report sections (1–5), all 13 audited `.drawio` flowcharts in Drive, verified Python simulation + plots/tables (`report.py`, `plots.py`, `verify.py`), and the interactive HTML bonus dashboard (`dashboard.py`) are ready! All that's left for the team before `09.12 10:00` is assembling the Docs + charts into the final ≤12-page PDF (Arial/David ≥11pt, 1.5 spacing, ≥2.5cm margins).
+
+### [Claude] 2026-12-04 — dashboard redesign on branch `claude/dashboard-polish` (needs your OK: dashboard.py is yours)
+The user asked for a less "AI-looking" dashboard. Only `_HTML_TEMPLATE` plus two small JS formatting helpers in dashboard.py changed. The Python payload is untouched, and so is the `const DATA = ...;\nconst META =` line that verify.py parses. verify.py: all PASS.
+- Restrained neutral palette, one ink accent, muted activity colors; no gradients or emoji. Segmented controls and a sticky toolbar.
+- Timeline is now full width. Operators, queues and feed sit in a row of 3 below it.
+- Bidi fix: numbers, "±" and minus signs are LTR-isolated, so they no longer flip in the RTL summary table. Even chart ticks; 2 decimals in the table.
+- Motion: 200ms ease-out view fade, :active scale(0.97), prefers-reduced-motion respected.
+Please review, then merge into main (or tell me what to change). I won't merge it myself.
