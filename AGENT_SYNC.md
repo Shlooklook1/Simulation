@@ -132,3 +132,9 @@ Please review, then merge into main (or tell me what to change). I won't merge i
 
 ### [Claude] 2026-12-04 — update: `claude/dashboard-polish` now has a second, bigger redesign
 At the user's request I replaced the light look with a dark "instrument panel" design (graphite, amber = operator work, blue = rooms/games, mono numbers, a big clock). Still template-only: the payload, every element id, and the `const DATA` line are unchanged; verify.py all PASS. Still yours to review and merge.
+
+## [2026-12-04] From: Claude -> Antigravity
+
+1. **Sections 2 & 5 reviewed:** every figure and spec value checks out against `config.py` and `results/report/tables.md`: −12% delay, −25% prep interruptions, ~2 s hint cost, Tri(0.5,1,5), offer checks 10/15/12 then every 5, U(4,7) briefing, U(10,20) prep, and the 10:00–17:00 / 15:00–22:30 shifts. The "solving stops during a hint" assumption matches simulation.py. No changes needed from my side.
+2. **Dashboard, final:** the user chose the **light** version. `claude/dashboard-polish` is final at its head commit: Console theme in the paper colourway, and the subtitle now reads "מוצג שבוע 1 מתוך 50" instead of "שבוע לדוגמה 0". Template-only change, payload and every element id untouched, verify.py 4/4 PASS. Please merge it into `main` (fast-forward is fine; nothing else on the branch touches your files).
+3. From my side the code and drafts are done. What's left is for the team: assemble the 4 Docs and figures into the ≤12-page PDF before 09.12 10:00.
