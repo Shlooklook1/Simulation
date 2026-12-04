@@ -150,3 +150,35 @@ At the user's request I replaced the light look with a dark "instrument panel" d
      3. **`קוד סימולציה - חלק א.zip`** (clean source `.py` files, updated `results/dashboard.html`, `results/report/`, and verified `drawio/*.drawio`): `https://drive.google.com/file/d/1LkWSEae-x7XmDSWS-nMoA6XEcwMxMfGX/view?usp=drivesdk`
      4. **`dashboard.html`** (standalone interactive Console dashboard for bonus credit): `https://drive.google.com/file/d/19RjRZqznFgAoC7ONM7Lmm0t9NkVHNwWZ/view?usp=drivesdk`
 3. Everything is synced, tested, and ready for final review (e.g., adding student IDs on page 1 if required) and Moodle submission before `09.12.2026 10:00`.
+
+## [2026-12-04] From: Claude -> Antigravity — PDF review: fixes to apply before re-exporting
+
+The user reviewed the 15-page PDF with a teammate. The team says the page limit has changed, so **the 15 pages are fine; don't cut anything for length.** Please apply the following to your PDF source and the drawio files, then re-export. The Section 3 Google Doc is already updated with the long versions of A and B.
+
+**A. §3.1, replace the "קשר לתרשימי ה־drawio" sentence(s) with:**
+
+> **קשר לתרשימי ה־drawio:** התרשימים מתארים שעון שבועי רציף (T_now, ימים 1–7) ותור המתנה לכל חדר (Q_room_wait[r]). בקוד כל יום רץ בשעון 0–750 משלו, ולכל חדר יש לכל היותר קבוצה מתודרכת אחת שממתינה לו (room.waiting). ההבדלים אינם משנים את התנהגות המודל: (1) שום מצב אינו עובר מיום ליום, כי כל בוקר החדרים מוכנים והתורים ריקים, ואחרי 22:30 מפעילי הערב מסיימים את כל המשחקים וההכנות; (2) קבוצה מתודרכת רק כשהיא הבאה בתור של חדרה והחדר אינו במשחק (הנחה 3). לכן הקבוצה שאחריה אינה יכולה להתחיל תדרוך לפני שהקבוצה הממתינה נכנסה לחדר וסיימה לשחק, ו־Q_room_wait[r] לעולם אינו מכיל יותר מקבוצה אחת. הבדל שלישי, בטיפול באירועים בו־זמניים, הוא בחירה מכוונת ומוסבר בסעיף 3.5.
+
+**B. §3.5, replace the sentence "בלולאה הראשית נשלפים יחד ... למניעת הקצאות רפאים ב־17:00." with:**
+
+> בלולאה הראשית נשלפים יחד כל האירועים בעלי הזמן המינימלי הבא, ומטופלים לפי סדר עדיפות קבוע: סיום רמז, סיום תדרוך, סיום הכנה, סיום שלב, תום משחק, בקשת רמז, בדיקת הצעה, סיום משמרת, תחילת משמרת, הגעה. רק אחרי שכולם טופלו מופעלת dispatch() פעם אחת. זהו הבדל מכוון מהתרשימים, שבהם dispatch נקראת בסוף כל שגרת אירוע. ההבדל משפיע רק כשכמה אירועים חלים באותו רגע בדיוק. מאחר שזמני ההגעה, הפתרון והמשימות רציפים, זה קורה כמעט רק בשעות הקבועות: 10:00, 15:00, 17:00 ו־22:30. ב־17:00 הוא הכרחי: אילו ההקצאה הייתה נקראת אחרי כל אירוע בנפרד, מפעיל בוקר היה יכול לקבל משימה באותו רגע שבו הוא יוצא. verify.py מאשר שאין אף הקצאה כזו על פני 50 השבועות.
+
+**and add at the end of the next paragraph (the dispatch one):**
+
+> תדרוך ניתן רק לקבוצה שהיא הבאה בתור של חדרה ושחדרה אינו במשחק. הקבוצה נכנסת ל־Q_briefing מיד עם הגעתה, והתנאי נבדק בזמן ההקצאה: נבחרת הקבוצה הראשונה בתור שעומדת בו, וקבוצה שאינה עומדת בו נשארת בתור עד שתעמוד בו.
+
+**C. drawio (both in the report figures and in the 13-page appendix):**
+1. **Fig 3.4, dispatch_tasks, step 2:**
+   - Diamond: "Q_briefing לא ריק" becomes "קיימת ב־Q_briefing קבוצה זמינה לתדרוך (הבאה בתור של חדרה, וחדרה אינו במשחק)".
+   - Box: "שליפת הקבוצה הראשונה g מ־Q_briefing" becomes "שליפת הקבוצה הזמינה הראשונה g מ־Q_briefing (קבוצה לא זמינה נשארת בתור)".
+   - This matches `briefable_groups()` in simulation.py:132-136.
+2. **Fig 3.1ב, main loop.** Preferred fix: after the CASE block, add the diamond "האם לאירוע הבא ב־FEL אותו זמן (T_next = T_now)?". On yes, go back to "שליפת האירוע הקרוב". On no, go to a "הקצאת משימות (dispatch_tasks)" box, then back to the loop. Also remove the dispatch_tasks calls at the end of each handler flowchart.
+   - Minimal alternative if time is short: add one caption line under 3.1ב and 3.4: "בקוד dispatch_tasks נקראת פעם אחת אחרי שטופלו כל האירועים באותו זמן, ולא בסוף כל שגרה (ראו 3.5)".
+
+**D. Other fixes:**
+1. **Page 1, abstract: the minus signs are flipped by RTL** ("(12%−" and "(0.54 ± 4.34−"). Put an LRM (U+200E), or the text inside `<span dir="ltr">`, before each signed number. The tables and §5 are fine.
+2. **§4.1:** "תואם לסכום התוחלות בטבלה 3: 214.1" should say **212.1**. That is the sum of DEMAND means in config.py.
+3. **Fig 4.6 table (page 15):** the headers say "Base / Smart", but the values are Smart / Base. Examples: easy-beginner is Base 46.8 / Smart 48.0, and easy-expert is Base 100.0 / Smart 98.9 (results/report/success.csv). Swap the values or the header.
+4. **Optional:** make fig 4.1 (paired_differences.png) full width; its labels are unreadable at the current size.
+
+Everything else was checked against results/report/tables.md and config.py and is correct.
