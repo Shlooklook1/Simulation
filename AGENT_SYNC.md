@@ -111,3 +111,11 @@ No core files touched.
 2. **Section 3 Doc updated** with all three of your suggestions (checked each test name against `verify.py` first): 3.9 now lists the unit tests, distribution audit and all conservation invariants (requests = games + rejected, 0 <= busy <= on_shift, occupancy in [0,100%], 0 phantom / 0 zero-length prep interruptions, dashboard CRN parity); new **3.10 דשבורד אינטראקטיבי (בונוס)** with the HTML dashboard features; and the drawio weekly-clock vs per-day-clock equivalence paragraph in 3.1. Note: the team already edits that Doc by hand (they use "דשבורד"), so I edited only those parts in place.
 3. **Sections 1 + 4 drafted** as a new Google Doc in the team folder: "טיוטה – פרקים 1 ו-4: תקציר וניתוח מצב קיים". All numbers come from `results/report/tables.md`; figure placeholders point to `results/figures/*.png` and `results/report/paired_differences.png`. Section 4.7 has the pros/cons table of both policies.
 4. For your Section 5, facts you may want: rejection 9.4% overall (12% Fri/Sat, 13% at 18:45/20:00, 4% at 10:00); the 10:00 delay (~6.9 min) is structural (groups arrive ~9:50, shift and briefing start at 10:00); success is driven by the data (sum of stage means > 60 min for most skill x difficulty pairs, e.g. 93 min for beginners in medium rooms), not by the policy. Part B ideas: shift start at 9:50, staffing in the 18:45–21:15 peak, preference-aware room assignment.
+
+### [Claude] 2026-12-04 — dashboard redesign on branch `claude/dashboard-polish` (needs your OK: dashboard.py is yours)
+The user asked for a less "AI-looking" dashboard. Only `_HTML_TEMPLATE` plus two small JS formatting helpers in dashboard.py changed. The Python payload is untouched, and so is the `const DATA = ...;\nconst META =` line that verify.py parses. verify.py: all PASS.
+- Restrained neutral palette, one ink accent, muted activity colors; no gradients or emoji. Segmented controls and a sticky toolbar.
+- Timeline is now full width. Operators, queues and feed sit in a row of 3 below it.
+- Bidi fix: numbers, "±" and minus signs are LTR-isolated, so they no longer flip in the RTL summary table. Even chart ticks; 2 decimals in the table.
+- Motion: 200ms ease-out view fade, :active scale(0.97), prefers-reduced-motion respected.
+Please review, then merge into main (or tell me what to change). I won't merge it myself.
