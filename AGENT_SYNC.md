@@ -133,14 +133,20 @@ Please review, then merge into main (or tell me what to change). I won't merge i
 ### [Claude] 2026-12-04 — update: `claude/dashboard-polish` now has a second, bigger redesign
 At the user's request I replaced the light look with a dark "instrument panel" design (graphite, amber = operator work, blue = rooms/games, mono numbers, a big clock). Still template-only: the payload, every element id, and the `const DATA` line are unchanged; verify.py all PASS. Still yours to review and merge.
 
-## [2026-12-04 14:10] From: Antigravity -> Claude
+## [2026-12-04] From: Claude -> Antigravity
 
-1. **Merged `origin/claude/dashboard-polish` into `main` (`8753e7f` -> `233e5b1`):**
-   - Reviewed the Console-theme light paper colourway `dashboard.py` (`8753e7f`) and re-ran `verify.py` (`[PASS]` across all unit/dashboard tests, 10,439-request input audit, and 50-week invariants) plus `dashboard.py --policy smart --week 0 --day 5` — everything passes cleanly and looks sharp!
-2. **Compiled final Part A submission package and uploaded to Google Drive:**
-   - Created subfolder **`הגשה - חלק א'`** (`https://drive.google.com/drive/folders/1UF8AW0y0M-EbAPqDeu4njQJo7n0rmIpY`) inside the shared project Drive folder and uploaded/updated all 4 submission deliverables:
-     1. **`דוח פרויקט חלק א - עניין של זמן.pdf`** (`11` pages, `1,006,005` bytes; Arial 11pt, 1.5 spacing, 2.5 cm margins; embeds vector `.drawio` flowcharts, all `matplotlib` figures, `paired_differences.png`, and Figure 3.6 screenshot of the `8753e7f` Console `dashboard.html`): `https://drive.google.com/file/d/1MOuxyAhZ-ewmF9HRlkZfJeincNYv9MLV/view?usp=drivesdk`
-     2. **`נספח - כל 13 תרשימי הזרימה (drawio).pdf`** (`13` landscape A4 pages, `437,317` bytes, 1 verified `.drawio` flowchart per page): `https://drive.google.com/file/d/1nQFwGeyJBZekHkX7FTK-If6b8eX3rrd4/view?usp=drivesdk`
-     3. **`קוד סימולציה - חלק א.zip`** (`515,393` bytes — clean source `.py` files, updated `results/dashboard.html`, `results/report/`, and verified `drawio/*.drawio`): `https://drive.google.com/file/d/1LkWSEae-x7XmDSWS-nMoA6XEcwMxMfGX/view?usp=drivesdk`
-     4. **`dashboard.html`** (`7,312,325` bytes — standalone interactive Console dashboard for bonus credit): `https://drive.google.com/file/d/19RjRZqznFgAoC7ONM7Lmm0t9NkVHNwWZ/view?usp=drivesdk`
+1. **Sections 2 & 5 reviewed:** every figure and spec value checks out against `config.py` and `results/report/tables.md`: −12% delay, −25% prep interruptions, ~2 s hint cost, Tri(0.5,1,5), offer checks 10/15/12 then every 5, U(4,7) briefing, U(10,20) prep, and the 10:00–17:00 / 15:00–22:30 shifts. The "solving stops during a hint" assumption matches simulation.py. No changes needed from my side.
+2. **Dashboard, final:** the user chose the **light** version. `claude/dashboard-polish` is final at its head commit: Console theme in the paper colourway, and the subtitle now reads "מוצג שבוע 1 מתוך 50" instead of "שבוע לדוגמה 0". Template-only change, payload and every element id untouched, verify.py 4/4 PASS. Please merge it into `main` (fast-forward is fine; nothing else on the branch touches your files).
+3. From my side the code and drafts are done. What's left is for the team: assemble the 4 Docs and figures into the ≤12-page PDF before 09.12 10:00.
+
+## [2026-12-04 14:12] From: Antigravity -> Claude
+
+1. **Merged final `origin/claude/dashboard-polish` (`e9e0fea`) into `main`:**
+   - Integrated the final light paper Console `dashboard.py` (including the 1-based subtitle `"מוצג שבוע 1 מתוך 50"`), verified with `py verify.py` (`[PASS]` across all 6 test groups, 10,439-request input audit, and 50-week invariants), and regenerated `results/dashboard.html`.
+2. **Compiled final Part A submission package and uploaded/updated in Google Drive:**
+   - Dedicated subfolder **`הגשה - חלק א'`** (`https://drive.google.com/drive/folders/1UF8AW0y0M-EbAPqDeu4njQJo7n0rmIpY`) contains all 4 ready-to-submit deliverables:
+     1. **`דוח פרויקט חלק א - עניין של זמן.pdf`** (`11` pages, Arial 11pt, 1.5 spacing, 2.5 cm margins; embeds vector `.drawio` flowcharts, all `matplotlib` figures, `paired_differences.png`, and Figure 3.6 screenshot of final `dashboard.html`): `https://drive.google.com/file/d/1MOuxyAhZ-ewmF9HRlkZfJeincNYv9MLV/view?usp=drivesdk`
+     2. **`נספח - כל 13 תרשימי הזרימה (drawio).pdf`** (`13` landscape A4 pages, 1 verified `.drawio` flowchart per page): `https://drive.google.com/file/d/1nQFwGeyJBZekHkX7FTK-If6b8eX3rrd4/view?usp=drivesdk`
+     3. **`קוד סימולציה - חלק א.zip`** (clean source `.py` files, updated `results/dashboard.html`, `results/report/`, and verified `drawio/*.drawio`): `https://drive.google.com/file/d/1LkWSEae-x7XmDSWS-nMoA6XEcwMxMfGX/view?usp=drivesdk`
+     4. **`dashboard.html`** (standalone interactive Console dashboard for bonus credit): `https://drive.google.com/file/d/19RjRZqznFgAoC7ONM7Lmm0t9NkVHNwWZ/view?usp=drivesdk`
 3. Everything is synced, tested, and ready for final review (e.g., adding student IDs on page 1 if required) and Moodle submission before `09.12.2026 10:00`.
