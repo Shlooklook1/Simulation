@@ -546,29 +546,29 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
 <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&family=Heebo:wght@400;500&family=Atkinson+Hyperlegible+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 /* Hallmark · shape: app screen · genre: modern-minimal · theme: Console (deal 2/3, seed simulation-dashboard-escape-room-complex-4d62·a284ef94·2026-12-04·r0) · redesign: full
- * nav: top bar, view tabs and day tabs over a sticky clock strip · signature: the day clock and the timeline trace with an amber playhead · states: full (data is baked into the file; no loading or error path exists) · console: graphite
+ * nav: top bar, view tabs and day tabs over a sticky clock strip · signature: the day clock and the timeline trace with an amber playhead · states: full (data is baked into the file; no loading or error path exists) · console: paper
  * axes: dark/grotesk-sans/chromatic-amber · posture: restrained · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: H, six readings still compete; the clock is set large and the readings sit one step down in one hairline strip */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px;
   --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem; --text-3xl: 2.074rem; --text-clock: 3.5rem;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-micro: 120ms; --dur-short: 220ms;
   --container: 1440px; --gutter: 32px;
   --z-raised: 10; --z-sticky: 200; --z-tooltip: 600;
-  --color-paper: oklch(17% 0.008 250); --color-paper-2: oklch(21% 0.009 250); --color-paper-3: oklch(13.5% 0.007 250);
-  --color-ink: oklch(95% 0.005 250); --color-ink-2: oklch(83% 0.008 250); --color-muted: oklch(71% 0.01 250);
-  --color-rule: oklch(31% 0.01 250); --color-rule-2: oklch(42% 0.012 250);
-  --color-accent: oklch(82% 0.15 80); --color-accent-ink: oklch(18% 0.04 75); --color-accent-soft: oklch(29% 0.05 80); --color-focus: oklch(82% 0.15 80);
-  --color-accent-hover: oklch(86% 0.14 80);
-  --color-cool: oklch(77% 0.12 245); --color-cool-soft: oklch(29% 0.05 245);
-  --color-ok: oklch(76% 0.15 150); --color-ok-soft: oklch(24.5% 0.03 150); --color-bad: oklch(70% 0.17 25); --color-bad-soft: oklch(24.5% 0.035 25);
-  /* what the operators do is amber (a person), brightest when a group is waiting on them; games are cool (the rooms, measured) */
-  --act-hint: oklch(82% 0.15 80); --act-brief: oklch(66% 0.12 75); --act-prep: oklch(50% 0.08 70);
-  --act-win: oklch(77% 0.12 245); --act-lose: oklch(52% 0.06 245);
-  --pol-alt: oklch(95% 0.005 250); --pol-base: oklch(48% 0.012 250);
-  --tooltip-shadow: oklch(8% 0.005 250 / 0.5);
+  --color-paper: oklch(96.5% 0.006 85); --color-paper-2: oklch(99.3% 0.004 85); --color-paper-3: oklch(94% 0.008 85);
+  --color-ink: oklch(19% 0.010 60); --color-ink-2: oklch(34% 0.010 60); --color-muted: oklch(48% 0.010 60);
+  --color-rule: oklch(89% 0.008 75); --color-rule-2: oklch(80% 0.010 75);
+  --color-accent: oklch(54% 0.14 70); --color-accent-ink: oklch(98.5% 0.005 85); --color-accent-soft: oklch(93% 0.045 80); --color-focus: oklch(54% 0.14 70);
+  --color-accent-hover: oklch(49% 0.14 70);
+  --color-cool: oklch(52% 0.14 250); --color-cool-soft: oklch(93% 0.035 250);
+  --color-ok: oklch(50% 0.13 150); --color-ok-soft: oklch(94% 0.04 150); --color-bad: oklch(52% 0.17 25); --color-bad-soft: oklch(94% 0.035 25);
+  /* what the operators do is amber (a person), strongest when a group is waiting on them; games are cool (the rooms, measured) */
+  --act-hint: oklch(58% 0.15 70); --act-brief: oklch(72% 0.12 75); --act-prep: oklch(84% 0.07 78);
+  --act-win: oklch(52% 0.14 250); --act-lose: oklch(68% 0.07 250);
+  --pol-alt: oklch(19% 0.010 60); --pol-base: oklch(76% 0.012 75);
+  --tooltip-shadow: oklch(20% 0.01 60 / 0.12);
   --font-display: "Host Grotesk", "Heebo", ui-sans-serif, system-ui, sans-serif; --font-body: var(--font-display);
   --font-outlier: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
   --radius-card: 10px; --radius-pill: 6px; --radius-chip: 4px; --rule-hair: 1px;
@@ -901,7 +901,7 @@ function readColours() {
   Object.assign(COL, {
     win: v("--act-win"), lose: v("--act-lose"), prep: v("--act-prep"), brief: v("--act-brief"), hint: v("--act-hint"),
     ink: v("--color-ink"), ink2: v("--color-ink-2"), muted: v("--color-muted"), rule: v("--color-rule"), rule2: v("--color-rule-2"),
-    track: v("--color-paper"), onBar: v("--color-paper-3"), accent: v("--color-accent"), cool: v("--color-cool"), coolSoft: v("--color-cool-soft"),
+    track: v("--color-paper-3"), onBar: v("--color-paper-2"), accent: v("--color-accent"), cool: v("--color-cool"), coolSoft: v("--color-cool-soft"),
     polAlt: v("--pol-alt"), polBase: v("--pol-base"),
   });
 }
