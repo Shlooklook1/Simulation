@@ -539,324 +539,346 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>עניין של זמן · סימולציית מתחם חדרי הבריחה</title>
+<title>עניין של זמן: סימולציית מתחם חדרי הבריחה</title>
+<meta name="description" content="יום אחד במתחם חדרי הבריחה, דקה אחר דקה, והשוואה בין מדיניות הבסיס למדיניות החלופית על פני 50 שבועות.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&family=Heebo:wght@400;500&family=Atkinson+Hyperlegible+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg: #f7f7f5;
-    --surface: #ffffff;
-    --sunken: #f3f3f0;
-    --line: #e7e6e2;
-    --line-strong: #d6d5d0;
-    --ink: #18181b;
-    --ink-2: #3f3f46;
-    --muted: #71717a;
-    --faint: #a1a1aa;
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Console (deal 2/3, seed simulation-dashboard-escape-room-complex-4d62·a284ef94·2026-12-04·r0) · redesign: full
+ * nav: top bar, view tabs and day tabs over a sticky clock strip · signature: the day clock and the timeline trace with an amber playhead · states: full (data is baked into the file; no loading or error path exists) · console: graphite
+ * axes: dark/grotesk-sans/chromatic-amber · posture: restrained · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: H, six readings still compete; the clock is set large and the readings sit one step down in one hairline strip */
+:root {
+  color-scheme: dark;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem; --text-3xl: 2.074rem; --text-clock: 3.5rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms;
+  --container: 1440px; --gutter: 32px;
+  --z-raised: 10; --z-sticky: 200; --z-tooltip: 600;
+  --color-paper: oklch(17% 0.008 250); --color-paper-2: oklch(21% 0.009 250); --color-paper-3: oklch(13.5% 0.007 250);
+  --color-ink: oklch(95% 0.005 250); --color-ink-2: oklch(83% 0.008 250); --color-muted: oklch(71% 0.01 250);
+  --color-rule: oklch(31% 0.01 250); --color-rule-2: oklch(42% 0.012 250);
+  --color-accent: oklch(82% 0.15 80); --color-accent-ink: oklch(18% 0.04 75); --color-accent-soft: oklch(29% 0.05 80); --color-focus: oklch(82% 0.15 80);
+  --color-accent-hover: oklch(86% 0.14 80);
+  --color-cool: oklch(77% 0.12 245); --color-cool-soft: oklch(29% 0.05 245);
+  --color-ok: oklch(76% 0.15 150); --color-ok-soft: oklch(24.5% 0.03 150); --color-bad: oklch(70% 0.17 25); --color-bad-soft: oklch(24.5% 0.035 25);
+  /* what the operators do is amber (a person), brightest when a group is waiting on them; games are cool (the rooms, measured) */
+  --act-hint: oklch(82% 0.15 80); --act-brief: oklch(66% 0.12 75); --act-prep: oklch(50% 0.08 70);
+  --act-win: oklch(77% 0.12 245); --act-lose: oklch(52% 0.06 245);
+  --pol-alt: oklch(95% 0.005 250); --pol-base: oklch(48% 0.012 250);
+  --tooltip-shadow: oklch(8% 0.005 250 / 0.5);
+  --font-display: "Host Grotesk", "Heebo", ui-sans-serif, system-ui, sans-serif; --font-body: var(--font-display);
+  --font-outlier: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+  --radius-card: 10px; --radius-pill: 6px; --radius-chip: 4px; --rule-hair: 1px;
+  --tracking-display: -0.03em;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+html { scrollbar-color: var(--color-rule-2) var(--color-paper); }
+body { margin: 0; background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); font-size: var(--text-md); line-height: 1.5; -webkit-font-smoothing: antialiased; caret-color: var(--color-accent); }
+::selection { background: color-mix(in oklab, var(--color-accent) 25%, transparent); }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+h1, h2 { margin: 0; font-family: var(--font-display); font-weight: 500; font-synthesis: none; letter-spacing: var(--tracking-display); line-height: 1.1; overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
+p { margin: 0; text-wrap: pretty; }
+svg { display: block; }
+button { font: inherit; color: inherit; }
+.hidden, [hidden] { display: none !important; }
+.num { direction: ltr; unicode-bidi: isolate; display: inline-block; font-family: var(--font-outlier); font-variant-numeric: tabular-nums slashed-zero; }
+.muted { color: var(--color-muted); }
+.ink2 { color: var(--color-ink-2); }
 
-    /* one colour per activity, used everywhere (cards, gantt, queues, legend) */
-    --win: #3e8e63;
-    --lose: #d2a04a;
-    --prep: #8c82c2;
-    --brief: #4a86c5;
-    --hint: #cf5149;
+.wrap { width: 100%; max-width: var(--container); margin-inline: auto; padding: var(--space-lg) var(--gutter) var(--space-2xl); }
 
-    /* the two policies: ink vs stone */
-    --pol-alt: #27272a;
-    --pol-base: #b4b0aa;
+/* ---------- top bar ---------- */
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md); padding-bottom: var(--space-md); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.brand h1 { font-size: var(--text-xl); }
+.brand p { margin-top: var(--space-2xs); font-size: var(--text-sm); color: var(--color-muted); }
 
-    --good: #2f7d55;
-    --bad: #b8463f;
+/* tabs: a row of plain text controls, the current one underlined in amber */
+.tabs { display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
+.tabs button {
+  min-height: 36px; padding: 0 var(--space-sm); border: 0; border-radius: var(--radius-pill); background: transparent;
+  color: var(--color-muted); font-size: var(--text-sm); font-weight: 500; cursor: pointer;
+  box-shadow: inset 0 -2px 0 transparent;
+  transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+.tabs button.on { color: var(--color-ink); background: var(--color-paper-2); box-shadow: inset 0 -2px 0 var(--color-accent); }
+.tabs button:active { transform: scale(0.97); }
+.tabs button:disabled { opacity: 0.55; cursor: not-allowed; }
+.days { padding-block: var(--space-sm); }
 
-    --radius: 10px;
-    --radius-sm: 7px;
-    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  }
-  * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
-  body {
-    margin: 0;
-    font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
-    font-size: 13px;
-    line-height: 1.45;
-    background: var(--bg);
-    color: var(--ink);
-    -webkit-font-smoothing: antialiased;
-    font-variant-numeric: tabular-nums;
-  }
-  .num { direction: ltr; unicode-bidi: isolate; display: inline-block; }
-  .wrap { max-width: 1440px; margin: 0 auto; padding: 20px 24px 48px; }
+/* ---------- the clock strip ---------- */
+.deck {
+  position: sticky; top: 0; z-index: var(--z-sticky);
+  display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-lg);
+  padding: var(--space-sm) var(--space-md); margin-bottom: var(--space-lg);
+  background: var(--color-paper-3); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card);
+}
+.clock { display: flex; align-items: baseline; gap: var(--space-sm); min-width: 15rem; }
+.clock b { font-family: var(--font-outlier); font-size: var(--text-clock); font-weight: 400; letter-spacing: -0.04em; line-height: 1; color: var(--color-ink); }
+.clock span { font-size: var(--text-sm); color: var(--color-muted); }
+.clock span.over { color: var(--color-bad); }
+.transport { display: flex; align-items: center; gap: var(--space-xs); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs);
+  min-height: 36px; padding: 0 var(--space-sm); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-pill);
+  background: var(--color-paper-2); color: var(--color-ink); font-size: var(--text-sm); font-weight: 500; cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+.btn svg { width: 14px; height: 14px; fill: currentColor; flex-shrink: 0; }
+.btn.icon { width: 36px; padding: 0; }
+.btn.primary { min-width: 104px; background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); }
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.scrub { display: grid; gap: var(--space-2xs); min-width: 0; }
+.scrub input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 20px; margin: 0; background: transparent; cursor: pointer; }
+.scrub input[type=range]::-webkit-slider-runnable-track { height: 2px; border-radius: 2px; background: linear-gradient(to left, var(--color-ink-2) var(--p, 0%), var(--color-rule-2) var(--p, 0%)); }
+.scrub input[type=range]::-moz-range-track { height: 2px; background: var(--color-rule-2); }
+.scrub input[type=range]::-moz-range-progress { height: 2px; background: var(--color-ink-2); }
+.scrub input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 10px; margin-top: calc(-1 * var(--space-2xs)); border-radius: 50%; background: var(--color-accent); border: 0; }
+.scrub input[type=range]::-moz-range-thumb { width: 10px; height: 10px; border-radius: 50%; background: var(--color-accent); border: 0; }
+.jumps { display: flex; justify-content: space-between; }
+.jumps button { border: 0; background: none; padding: 0 var(--space-2xs); min-height: 24px; color: var(--color-muted); font-family: var(--font-outlier); font-size: var(--text-xs); cursor: pointer; transition: color var(--dur-micro) var(--ease-out); }
+.speed { display: flex; align-items: center; gap: var(--space-xs); }
+.speed > span { font-size: var(--text-sm); color: var(--color-muted); }
+.speed .tabs button { min-height: 32px; padding: 0 var(--space-xs); font-family: var(--font-outlier); font-weight: 400; }
 
-  /* ---------- header ---------- */
-  header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
-  .title h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
-  .title p { margin: 2px 0 0; color: var(--muted); }
-  .subbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-  .legend { display: flex; flex-wrap: wrap; gap: 14px; color: var(--muted); font-size: 12px; }
-  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+/* ---------- surfaces: panels cut from one sheet with 1px seams ---------- */
+.panels { display: grid; gap: var(--rule-hair); background: var(--color-rule); color: var(--color-ink); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); overflow: hidden; margin-bottom: var(--space-lg); }
+.panels > * { background: var(--color-paper-2); color: var(--color-ink); padding: var(--space-md); min-width: 0; }
+.card { background: var(--color-paper-2); color: var(--color-ink); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); padding: var(--space-md); margin-bottom: var(--space-lg); }
+.h2 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-xs) var(--space-md); margin-bottom: var(--space-sm); }
+.h2 h2 { font-size: var(--text-md); letter-spacing: -0.01em; }
+.h2 small { font-size: var(--text-sm); color: var(--color-muted); }
+.sec { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-md); margin: 0 0 var(--space-sm); }
+.sec h2 { font-size: var(--text-lg); }
+.sec small { font-size: var(--text-sm); color: var(--color-muted); }
 
-  /* ---------- controls ---------- */
-  button { font: inherit; color: inherit; }
-  .seg {
-    display: inline-flex; padding: 2px; gap: 2px;
-    background: var(--sunken); border: 1px solid var(--line); border-radius: 9px;
-  }
-  .seg button {
-    border: 0; background: transparent; color: var(--muted);
-    padding: 5px 11px; border-radius: var(--radius-sm); font-weight: 500; cursor: pointer;
-    transition: background-color 150ms ease, color 150ms ease, transform 160ms var(--ease-out);
-  }
-  .seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(24,24,27,.08), 0 0 0 1px var(--line); }
-  .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    height: 32px; padding: 0 12px; border-radius: 8px; cursor: pointer;
-    border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-weight: 500;
-    transition: background-color 150ms ease, border-color 150ms ease, transform 160ms var(--ease-out);
-  }
-  .btn.icon { width: 32px; padding: 0; }
-  .btn.primary { background: var(--ink); border-color: var(--ink); color: #fff; min-width: 84px; }
-  .btn.ghost { border-color: transparent; background: transparent; color: var(--muted); height: 28px; padding: 0 8px; }
-  .btn svg { width: 14px; height: 14px; fill: currentColor; }
-  .btn:active, .seg button:active { transform: scale(0.97); }
-  @media (hover: hover) and (pointer: fine) {
-    .seg button:not(.on):hover { color: var(--ink); }
-    .btn:hover { background: var(--sunken); }
-    .btn.primary:hover { background: #2e2e33; }
-    .btn.ghost:hover { background: var(--sunken); color: var(--ink); }
-  }
-  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px; }
+/* readings */
+.kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.kpi-l { font-size: var(--text-sm); color: var(--color-muted); }
+.kpi-v { display: flex; align-items: baseline; gap: var(--space-xs); margin: var(--space-2xs) 0; }
+.kpi-v .num { font-variant-numeric: tabular-nums slashed-zero; font-size: var(--text-3xl); line-height: 1.1; color: var(--color-ink); }
+.kpi-v small { font-size: var(--text-sm); color: var(--color-muted); }
+.kpi-s { font-size: var(--text-sm); color: var(--color-muted); }
+.delta { font-family: var(--font-outlier); }
+.delta.good { color: var(--color-ok); }
+.delta.bad { color: var(--color-bad); }
+.split { display: flex; height: 4px; margin-top: var(--space-xs); background: var(--color-rule); border-radius: 2px; overflow: hidden; direction: ltr; }
 
-  .toolbar {
-    position: sticky; top: 10px; z-index: 30;
-    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
-    background: rgba(255,255,255,.92); backdrop-filter: saturate(1.4) blur(10px);
-    border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; margin-bottom: 16px;
-    box-shadow: 0 1px 2px rgba(24,24,27,.04), 0 8px 24px -12px rgba(24,24,27,.12);
-  }
-  .clock { display: flex; align-items: baseline; gap: 8px; padding: 0 6px; min-width: 150px; }
-  .clock b { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
-  .clock span { color: var(--muted); font-size: 12px; }
-  .clock span.over { color: var(--bad); }
-  .scrub { flex: 1 1 240px; min-width: 200px; display: flex; align-items: center; }
-  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 20px; background: transparent; cursor: pointer; direction: ltr; }
-  input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(to right, var(--ink) var(--p, 0%), var(--line) var(--p, 0%)); }
-  input[type=range]::-moz-range-track { height: 4px; border-radius: 4px; background: var(--line); }
-  input[type=range]::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--ink); }
-  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: var(--surface); border: 1.5px solid var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
-  input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--surface); border: 1.5px solid var(--ink); }
-  .tb-group { display: flex; align-items: center; gap: 4px; }
-  .tb-label { color: var(--faint); font-size: 12px; margin-inline-end: 2px; }
-  .divider { width: 1px; height: 20px; background: var(--line); }
+/* rooms */
+.rooms { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.room { display: flex; flex-direction: column; gap: var(--space-xs); min-height: 13rem; }
+.room-h { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-xs); }
+.room-n { font-weight: 500; }
+.room-m { font-size: var(--text-sm); color: var(--color-muted); }
+.row { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-xs); font-size: var(--text-sm); }
+.chip { display: inline-flex; align-items: center; flex-shrink: 0; padding: 0 var(--space-xs); min-height: 22px; border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-chip); font-size: var(--text-xs); font-weight: 500; color: var(--color-ink); white-space: nowrap; }
+.chip.playing { background: var(--color-cool-soft); border-color: var(--color-cool-soft); }
+.chip.ready { background: var(--color-ok-soft); border-color: var(--color-ok-soft); }
+.chip.prepping { background: var(--color-accent-soft); border-color: var(--color-accent-soft); }
+.chip.needs_prep { background: var(--color-bad-soft); border-color: var(--color-bad-soft); }
+.chip.busy { background: var(--color-accent-soft); border-color: var(--color-accent-soft); }
+.chip.off { color: var(--color-muted); border-color: var(--color-rule); }
+.stages { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2xs); direction: ltr; }
+.stages i { height: 2px; border-radius: 1px; background: var(--color-rule-2); }
+.stages i.done { background: var(--color-ink-2); }
+.stages i.cur { background: var(--color-cool); }
+.bar { height: 4px; border-radius: 2px; background: var(--color-rule); overflow: hidden; direction: ltr; }
+.bar > div { height: 100%; transform-origin: left center; }
+.note { font-size: var(--text-sm); color: var(--color-ink-2); }
+.note.wait { color: var(--color-accent); }
+.room-f { margin-top: auto; padding-top: var(--space-xs); border-top: var(--rule-hair) solid var(--color-rule); font-size: var(--text-sm); color: var(--color-muted); }
 
-  /* ---------- surfaces ---------- */
-  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
-  .panel { padding: 14px 16px; }
-  .h2 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 10px; font-size: 13px; font-weight: 600; }
-  .h2 small { font-weight: 400; color: var(--muted); font-size: 12px; }
-  .muted { color: var(--muted); }
-  .faint { color: var(--faint); }
-  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: none; background: var(--faint); }
-  .view { animation: view-in 200ms var(--ease-out); }
-  @keyframes view-in { from { opacity: 0; transform: translateY(4px); } }
+/* lower band: operators, queues, log */
+.lower { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr); }
+.list > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-xs) var(--space-sm); padding: var(--space-xs) 0; border-top: var(--rule-hair) solid var(--color-rule); }
+.list > div:first-child { border-top: 0; padding-top: 0; }
+.list.ops > div { grid-template-columns: minmax(6rem, auto) minmax(0, 1fr) auto; }
+.list > div.off { color: var(--color-muted); }
+.who b { font-weight: 500; }
+.who span { margin-inline-start: var(--space-xs); font-size: var(--text-sm); color: var(--color-muted); }
+.tgt { font-size: var(--text-sm); color: var(--color-muted); margin-inline-start: var(--space-xs); }
+.load { font-size: var(--text-sm); color: var(--color-muted); }
+.load .wait { color: var(--color-accent); }
+.q-l { font-size: var(--text-sm); }
+.q-ids { font-family: var(--font-outlier); font-size: var(--text-xs); color: var(--color-muted); margin-top: var(--space-3xs); direction: ltr; unicode-bidi: isolate; text-align: right; }
+.q-n { font-family: var(--font-outlier); font-size: var(--text-xl); color: var(--color-ink); }
+.q-n.zero { color: var(--color-muted); }
+.feed { max-height: 22rem; overflow-y: auto; border-inline-start: var(--rule-hair) solid var(--color-rule-2); padding-inline-start: var(--space-sm); }
+.feed > div { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-sm); padding: var(--space-2xs) 0; font-size: var(--text-sm); color: var(--color-ink-2); }
+.feed time { color: var(--color-cool); font-size: var(--text-xs); padding-top: var(--space-3xs); }
+.feed .empty { display: block; color: var(--color-muted); }
 
-  /* ---------- KPI strip ---------- */
-  .kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-bottom: 16px; }
-  .kpi { padding: 12px 16px; border-inline-start: 1px solid var(--line); min-width: 0; }
-  .kpi:first-child { border-inline-start: 0; }
-  .kpi-l { color: var(--muted); font-size: 12px; }
-  .kpi-v { margin-top: 4px; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
-  .kpi-v small { font-size: 12px; font-weight: 400; color: var(--muted); letter-spacing: 0; margin-inline-start: 2px; }
-  .kpi-s { margin-top: 4px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .delta.good { color: var(--good); }
-  .delta.bad { color: var(--bad); }
-  .split { display: flex; height: 4px; border-radius: 4px; overflow: hidden; background: var(--sunken); margin-top: 8px; }
-  @media (max-width: 1180px) {
-    .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .kpi:nth-child(4) { border-inline-start: 0; }
-    .kpi:nth-child(n+4) { border-top: 1px solid var(--line); }
-  }
-  @media (max-width: 640px) {
-    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .kpi { border-inline-start: 0 !important; border-top: 1px solid var(--line); }
-    .kpi:nth-child(-n+2) { border-top: 0; }
-  }
+/* charts */
+.chart { width: 100%; height: auto; direction: ltr; }
+.chart text { font-family: var(--font-body); }
+.chart .m { font-family: var(--font-outlier); }
+.scrubbable { cursor: crosshair; touch-action: none; }
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-md); font-size: var(--text-sm); color: var(--color-muted); }
+.legend span { display: inline-flex; align-items: center; gap: var(--space-xs); }
+.sw { width: 12px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+.tooltip {
+  position: fixed; z-index: var(--z-tooltip); pointer-events: none; display: none; max-width: 20rem;
+  padding: var(--space-xs) var(--space-sm); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-pill);
+  background: var(--color-paper-3); color: var(--color-ink); font-size: var(--text-sm); white-space: pre-line;
+  box-shadow: 0 4px 16px var(--tooltip-shadow);
+}
 
-  /* ---------- rooms ---------- */
-  .rooms { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
-  @media (max-width: 1180px) { .rooms { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  @media (max-width: 720px) { .rooms { grid-template-columns: 1fr; } }
-  .room { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-height: 168px; }
-  .room-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-  .room-n { font-weight: 600; }
-  .room-m { color: var(--muted); font-size: 12px; }
-  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
-  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .stages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
-  .stages i { height: 3px; border-radius: 2px; background: var(--line); }
-  .stages i.done { background: var(--ink-2); }
-  .stages i.cur { background: var(--faint); }
-  .bar { height: 4px; border-radius: 4px; background: var(--sunken); overflow: hidden; }
-  .bar > div { height: 100%; width: 100%; transform-origin: right; border-radius: 4px; }
-  .note { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); }
-  .room-f { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+/* compare */
+.cmp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-lg); margin-bottom: var(--space-lg); }
+.pol-h { display: flex; align-items: center; gap: var(--space-xs); margin-bottom: var(--space-sm); }
+.pol-h h2 { font-size: var(--text-lg); }
+.rooms-rows { grid-template-columns: minmax(0, 1fr); }
+.rooms-rows .room { min-height: 0; display: grid; grid-template-columns: minmax(7rem, 0.9fr) minmax(0, 1.6fr) auto; align-items: start; gap: var(--space-xs) var(--space-md); }
+.rooms-rows .room-f { margin: 0; padding: 0; border: 0; grid-column: 2 / 3; }
+.rooms-rows .room-body { display: grid; gap: var(--space-xs); }
 
-  /* ---------- operators & queues ---------- */
-  .three { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1.25fr); gap: 10px; }
-  @media (max-width: 1100px) { .three { grid-template-columns: 1fr 1fr; } .three > :last-child { grid-column: 1 / -1; } }
-  @media (max-width: 720px) { .three { grid-template-columns: 1fr; } }
-  .list.ops > div { display: grid; grid-template-columns: minmax(90px, auto) 1fr auto; }
-  .list > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
-  .list > div:first-child { border-top: 0; padding-top: 2px; }
-  .list .who { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-  .list .who b { font-weight: 500; }
-  .list .off { opacity: .45; }
-  .q-count { font-size: 18px; font-weight: 600; min-width: 24px; text-align: left; }
-  .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
-  .chip { font-size: 11px; padding: 1px 7px; border-radius: 5px; background: var(--sunken); border: 1px solid var(--line); color: var(--ink-2); }
+/* summary */
+.tbl { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.tbl th { text-align: right; font-weight: 500; color: var(--color-muted); padding: var(--space-xs) var(--space-sm); border-bottom: var(--rule-hair) solid var(--color-rule-2); white-space: nowrap; }
+.tbl td { padding: var(--space-xs) var(--space-sm); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.tbl tr:last-child td { border-bottom: 0; }
+.tbl .n { text-align: left; white-space: nowrap; }
+.tbl .n .num { font-size: var(--text-sm); }
+.tbl td.n.d .num { color: var(--color-ink); font-weight: 500; }
+.tbl td.n:not(.d) .num { color: var(--color-ink-2); }
+.tbl .u { color: var(--color-muted); }
+.charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.charts .wide { grid-column: 1 / -1; }
 
-  /* ---------- timeline & feed ---------- */
-  svg.chart { width: 100%; height: auto; display: block; direction: ltr; user-select: none; }
-  svg.scrubbable { cursor: col-resize; }
-  .feed { max-height: 330px; overflow-y: auto; margin: -4px 0; }
-  .feed > div { display: grid; grid-template-columns: 44px 10px 1fr; align-items: baseline; gap: 6px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 12px; }
-  .feed > div:first-child { border-top: 0; }
-  .feed time { color: var(--muted); }
-  .feed .dot { transform: translateY(-1px); }
-
-  .tooltip {
-    position: fixed; z-index: 60; pointer-events: none; display: none;
-    background: var(--ink); color: #fafafa; padding: 6px 9px; border-radius: 7px;
-    font-size: 12px; max-width: 320px; box-shadow: 0 8px 24px -8px rgba(0,0,0,.35);
-  }
-
-  /* ---------- compare ---------- */
-  .cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
-  @media (max-width: 980px) { .cmp { grid-template-columns: 1fr; } }
-  .cmp .rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 10px; }
-  .pol-tag { display: inline-flex; align-items: center; gap: 6px; }
-  .pol-tag i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
-
-  /* ---------- summary ---------- */
-  table.tbl { width: 100%; border-collapse: collapse; }
-  .tbl th, .tbl td { padding: 9px 10px; text-align: right; border-top: 1px solid var(--line); }
-  .tbl thead th { border-top: 0; color: var(--muted); font-weight: 500; font-size: 12px; }
-  .tbl td.n { text-align: left; }
-  .tbl th.n { text-align: left; }
-  .sig { font-size: 12px; }
-  .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
-  .charts .wide { grid-column: 1 / -1; }
-  @media (max-width: 980px) { .charts { grid-template-columns: 1fr; } }
-
-  .hidden { display: none !important; }
-  @media (prefers-reduced-motion: reduce) {
-    .view { animation: none; }
-    .btn, .seg button { transition: background-color 150ms ease, color 150ms ease; }
-    .btn:active, .seg button:active { transform: none; }
-  }
+@media (hover: hover) and (pointer: fine) {
+  .tabs button:hover:not(.on) { color: var(--color-ink); background: var(--color-paper-2); }
+  .btn:hover { background: var(--color-paper); border-color: var(--color-muted); }
+  .btn.primary:hover { background: var(--color-accent-hover); border-color: var(--color-accent-hover); }
+  .jumps button:hover { color: var(--color-ink); }
+}
+@media (max-width: 1180px) {
+  .deck { grid-template-columns: auto auto minmax(0, 1fr); }
+  .speed { grid-column: 1 / -1; }
+  .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rooms { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lower { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .lower > :last-child { grid-column: 1 / -1; }
+  .cmp { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  :root { --gutter: 16px; --text-clock: 2.5rem; }
+  .deck { position: static; grid-template-columns: minmax(0, 1fr); }
+  .kpis, .rooms, .lower, .charts { grid-template-columns: minmax(0, 1fr); }
+  .lower > :last-child, .charts .wide { grid-column: auto; }
+  .rooms-rows .room { grid-template-columns: minmax(0, 1fr); }
+  .rooms-rows .room-f { grid-column: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  .tabs button:active, .btn:active { transform: none; }
+}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="title">
+    <div class="brand">
       <h1>עניין של זמן</h1>
       <p id="subtitle"></p>
     </div>
-    <div class="seg" id="viewTabs" role="tablist">
-      <button data-view="smart">מדיניות חלופית</button>
-      <button data-view="base">מדיניות בסיס</button>
-      <button data-view="compare">השוואה</button>
-      <button data-view="summary" id="tabSummary">סיכום 50 שבועות</button>
-    </div>
+    <nav class="tabs" id="viewTabs" role="tablist" aria-label="תצוגה">
+      <button type="button" data-view="smart">מדיניות חלופית</button>
+      <button type="button" data-view="base">מדיניות בסיס</button>
+      <button type="button" data-view="compare">השוואה</button>
+      <button type="button" data-view="summary" id="tabSummary">סיכום 50 שבועות</button>
+    </nav>
   </header>
 
-  <div class="subbar" id="subbar">
-    <div class="seg" id="dayBar"></div>
-    <div class="legend">
-      <span><i class="dot" style="background:var(--win)"></i>משחק שהצליח</span>
-      <span><i class="dot" style="background:var(--lose)"></i>תם הזמן</span>
-      <span><i class="dot" style="background:var(--prep)"></i>הכנת חדר</span>
-      <span><i class="dot" style="background:var(--brief)"></i>תדרוך</span>
-      <span><i class="dot" style="background:var(--hint)"></i>רמז</span>
-    </div>
+  <div class="days" id="subbar">
+    <div class="tabs" id="dayBar" aria-label="יום"></div>
   </div>
 
-  <div class="toolbar" id="playbackBar">
-    <button class="btn primary" id="btnPlay"></button>
-    <div class="tb-group">
-      <button class="btn icon" id="btnPrev" title="האירוע הקודם (→)" aria-label="האירוע הקודם"><svg viewBox="0 0 16 16"><path d="M4 3h2v10H4zM7 8l6-5v10z"/></svg></button>
-      <button class="btn icon" id="btnNext" title="האירוע הבא (←)" aria-label="האירוע הבא"><svg viewBox="0 0 16 16"><path d="M10 3h2v10h-2zM9 8L3 13V3z"/></svg></button>
-    </div>
+  <div class="deck" id="playbackBar">
     <div class="clock"><b class="num" id="clockTxt">10:00</b><span id="phaseTxt"></span></div>
-    <div class="scrub"><input type="range" id="scrubber" min="0" max="750" step="0.5" value="0" aria-label="זמן"></div>
-    <div class="tb-group">
-      <span class="tb-label">מהירות</span>
-      <div class="seg" id="speedSeg">
-        <button data-spd="2">2×</button><button data-spd="10" class="on">10×</button><button data-spd="30">30×</button><button data-spd="60">60×</button>
+    <div class="transport">
+      <button type="button" class="btn primary" id="btnPlay"></button>
+      <button type="button" class="btn icon" id="btnPrev" title="האירוע הקודם (→)" aria-label="האירוע הקודם"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3h2v10h-2zM9 8L3 13V3z"/></svg></button>
+      <button type="button" class="btn icon" id="btnNext" title="האירוע הבא (←)" aria-label="האירוע הבא"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h2v10H4zM7 8l6-5v10z"/></svg></button>
+    </div>
+    <div class="scrub">
+      <input type="range" id="scrubber" min="0" max="750" step="0.5" value="0" aria-label="זמן">
+      <div class="jumps" dir="ltr">
+        <button type="button" class="jmp" data-t="0">10:00</button>
+        <button type="button" class="jmp" data-t="300">15:00</button>
+        <button type="button" class="jmp" data-t="420">17:00</button>
+        <button type="button" class="jmp" data-t="750">22:30</button>
       </div>
     </div>
-    <span class="divider"></span>
-    <div class="tb-group">
-      <button class="btn ghost jmp" data-t="0">10:00</button>
-      <button class="btn ghost jmp" data-t="300">15:00</button>
-      <button class="btn ghost jmp" data-t="420">17:00</button>
-      <button class="btn ghost jmp" data-t="750">22:30</button>
+    <div class="speed">
+      <span>מהירות</span>
+      <div class="tabs" id="speedSeg" dir="ltr">
+        <button type="button" data-spd="2">2×</button><button type="button" data-spd="10" class="on">10×</button><button type="button" data-spd="30">30×</button><button type="button" data-spd="60">60×</button>
+      </div>
     </div>
   </div>
 
   <!-- one policy, one day -->
-  <div id="liveView" class="view">
-    <div class="card kpis" id="kpiGrid"></div>
-    <div class="h2"><span>חדרים</span><small id="roomsNote"></small></div>
-    <div class="rooms" id="roomsGrid"></div>
-    <div class="card panel" style="margin-bottom:16px;">
-      <div class="h2"><span>ציר זמן</span><small>לחצו או גררו כדי לנוע בזמן</small></div>
-      <svg class="chart scrubbable" id="ganttSvg" viewBox="0 0 1100 540"></svg>
+  <main id="liveView" class="view">
+    <div class="panels kpis" id="kpiGrid"></div>
+
+    <div class="sec"><h2>חדרים</h2><small id="roomsNote"></small></div>
+    <div class="panels rooms" id="roomsGrid"></div>
+
+    <section class="card">
+      <div class="h2">
+        <h2>ציר זמן</h2>
+        <div class="legend">
+          <span><i class="sw" style="background:var(--act-win)"></i>משחק שהצליח</span>
+          <span><i class="sw" style="background:var(--act-lose)"></i>תם הזמן</span>
+          <span><i class="sw" style="background:var(--act-brief)"></i>תדרוך</span>
+          <span><i class="sw" style="background:var(--act-hint)"></i>רמז</span>
+          <span><i class="sw" style="background:var(--act-prep)"></i>הכנת חדר</span>
+        </div>
+      </div>
+      <svg class="chart scrubbable" id="ganttSvg" viewBox="0 0 1100 560" role="img" aria-label="ציר הזמן של היום: חדרים, מפעילים ותורים. לחצו או גררו כדי לנוע בזמן."></svg>
+    </section>
+
+    <div class="panels lower">
+      <section><div class="h2"><h2>מפעילים</h2></div><div class="list ops" id="opsGrid"></div></section>
+      <section><div class="h2"><h2>תורים</h2></div><div class="list" id="queuesBox"></div></section>
+      <section><div class="h2"><h2>יומן אירועים</h2></div><div class="feed" id="eventFeed"></div></section>
     </div>
-    <div class="three">
-      <div class="card panel">
-        <div class="h2"><span>מפעילים</span></div>
-        <div class="list ops" id="opsGrid"></div>
-      </div>
-      <div class="card panel">
-        <div class="h2"><span>תורים</span></div>
-        <div class="list" id="queuesBox"></div>
-      </div>
-      <div class="card panel">
-        <div class="h2"><span>יומן אירועים</span></div>
-        <div class="feed" id="eventFeed"></div>
-      </div>
-    </div>
-  </div>
+  </main>
 
   <!-- both policies, same day, same minute -->
-  <div id="compareView" class="view hidden">
-    <div class="card kpis" id="cmpKpiGrid"></div>
+  <main id="compareView" class="view hidden">
+    <div class="panels kpis" id="cmpKpiGrid"></div>
     <div class="cmp">
-      <div class="card panel">
-        <div class="h2"><span class="pol-tag"><i style="background:var(--pol-base)"></i>מדיניות בסיס</span></div>
+      <section>
+        <div class="pol-h"><i class="sw" style="background:var(--pol-base)"></i><h2>מדיניות בסיס</h2></div>
         <div id="cmpBaseBody"></div>
-      </div>
-      <div class="card panel">
-        <div class="h2"><span class="pol-tag"><i style="background:var(--pol-alt)"></i>מדיניות חלופית</span></div>
+      </section>
+      <section>
+        <div class="pol-h"><i class="sw" style="background:var(--pol-alt)"></i><h2>מדיניות חלופית</h2></div>
         <div id="cmpSmartBody"></div>
-      </div>
+      </section>
     </div>
-    <div class="card panel">
-      <div class="h2"><span>החדרים בשתי המדיניות</span><small>אותן הזמנות בדיוק · לחצו כדי לנוע בזמן</small></div>
-      <svg class="chart scrubbable" id="cmpSvg" viewBox="0 0 1100 360"></svg>
-    </div>
-  </div>
+    <section class="card">
+      <div class="h2"><h2>החדרים בשתי המדיניות</h2><small>אותן הזמנות בדיוק. לחצו כדי לנוע בזמן.</small></div>
+      <svg class="chart scrubbable" id="cmpSvg" viewBox="0 0 1100 360" role="img" aria-label="תפוסת החדרים בשתי המדיניות לאורך היום"></svg>
+    </section>
+  </main>
 
   <!-- 50 weeks -->
-  <div id="summaryView" class="view hidden">
-    <div class="card panel">
-      <div class="h2"><span id="sumHeader"></span><small>הפרש = חלופית פחות בסיס, שבוע מול שבוע · רווח סמך 95%</small></div>
+  <main id="summaryView" class="view hidden">
+    <section class="card">
+      <div class="h2"><h2 id="sumHeader"></h2><small>הפרש = חלופית פחות בסיס, שבוע מול שבוע, רווח סמך 95%</small></div>
       <div style="overflow-x:auto;"><table class="tbl" id="pairedTbl"></table></div>
-    </div>
-    <div class="charts" id="summaryCharts"></div>
-  </div>
+    </section>
+    <div class="panels charts" id="summaryCharts"></div>
+  </main>
 </div>
 
-<div class="tooltip" id="tooltip"></div>
+<div class="tooltip" id="tooltip" role="tooltip"></div>
 
 <script>
 const DATA = __DASHBOARD_PAYLOAD__;
@@ -871,14 +893,21 @@ const state = {
   lastTs: null,
 };
 
-const COL = {
-  win: "#3e8e63", lose: "#d2a04a", prep: "#8c82c2", brief: "#4a86c5", hint: "#cf5149",
-  ink: "#18181b", muted: "#71717a", faint: "#a1a1aa", line: "#e7e6e2", sunken: "#f3f3f0",
-  polAlt: "#27272a", polBase: "#b4b0aa",
-};
+// every colour comes from the CSS tokens, read once at start
+const COL = {};
+function readColours() {
+  const cs = getComputedStyle(document.documentElement);
+  const v = (n) => cs.getPropertyValue(n).trim();
+  Object.assign(COL, {
+    win: v("--act-win"), lose: v("--act-lose"), prep: v("--act-prep"), brief: v("--act-brief"), hint: v("--act-hint"),
+    ink: v("--color-ink"), ink2: v("--color-ink-2"), muted: v("--color-muted"), rule: v("--color-rule"), rule2: v("--color-rule-2"),
+    track: v("--color-paper"), onBar: v("--color-paper-3"), accent: v("--color-accent"), cool: v("--color-cool"), coolSoft: v("--color-cool-soft"),
+    polAlt: v("--pol-alt"), polBase: v("--pol-base"),
+  });
+}
 const POL_HE = { smart: "חלופית", base: "בסיס" };
-const ICON_PLAY = '<svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg>';
-const ICON_PAUSE = '<svg viewBox="0 0 16 16"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg>';
+const ICON_PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 2.5v11L3 8z"/></svg>';
+const ICON_PAUSE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg>';
 
 // ---------- formatting ----------
 function fmtClock(m) {
@@ -896,10 +925,11 @@ function signed(x, d = 2) {
   return v > 0 ? "+" + s : (v < 0 ? "−" + s : s);
 }
 function deltaText(diff, lowerIsBetter, unit, vsLabel, d = 2) {
-  if (Math.abs(diff) < Math.pow(10, -d) / 2) return `<span class="faint">כמו ${vsLabel}</span>`;
+  if (Math.abs(diff) < Math.pow(10, -d) / 2) return `כמו ${vsLabel}`;
   const good = lowerIsBetter ? diff < 0 : diff > 0;
-  return `<span class="delta ${good ? "good" : "bad"}">${num(signed(diff, d))}${unit}</span> <span class="faint">לעומת ${vsLabel}</span>`;
+  return `<span class="delta ${good ? "good" : "bad"}">${num(signed(diff, d))}${unit}</span> לעומת ${vsLabel}`;
 }
+const attr = (s) => s.replace(/"/g, "&quot;");
 
 // ---------- data access ----------
 function getSnapAt(dayObj, t) {
@@ -924,17 +954,11 @@ function taskLabel(t) {
   if (t === "prep") return "מכין חדר";
   return "פנוי";
 }
-function taskColor(t) {
-  if (t === "briefing") return "var(--brief)";
-  if (t === "hint") return "var(--hint)";
-  if (t === "prep") return "var(--prep)";
-  return "var(--line-strong)";
-}
 function roomStatus(st) {
-  if (st === "ready") return ["מוכן", "var(--win)"];
-  if (st === "playing") return ["במשחק", "var(--ink)"];
-  if (st === "prepping") return ["בהכנה", "var(--prep)"];
-  return ["ממתין להכנה", "var(--lose)"];
+  if (st === "ready") return "מוכן";
+  if (st === "playing") return "במשחק";
+  if (st === "prepping") return "בהכנה";
+  return "ממתין להכנה";
 }
 function getDayBounds() {
   const b = DATA.days.base[state.day];
@@ -944,14 +968,16 @@ function getDayBounds() {
 
 // ---------- setup ----------
 function initUI() {
-  const sumTxt = DATA.summary ? ` · ${DATA.summary.weeks} שבועות בסיכום` : "";
+  readColours();
+  const sumTxt = DATA.summary ? `, ${DATA.summary.weeks} שבועות בסיכום` : "";
   document.getElementById("subtitle").textContent =
-    `סימולציית מתחם חדרי הבריחה · שבוע לדוגמה ${META.week}${sumTxt}`;
+    `סימולציית מתחם חדרי הבריחה, שבוע לדוגמה ${META.week}${sumTxt}`;
   if (!DATA.summary) document.getElementById("tabSummary").classList.add("hidden");
 
   const dayBar = document.getElementById("dayBar");
   META.days.forEach((dname, i) => {
     const b = document.createElement("button");
+    b.type = "button";
     b.textContent = dname;
     b.onclick = () => { state.day = i; state.playing = false; resetTimeForDay(); render(); };
     dayBar.appendChild(b);
@@ -1059,11 +1085,15 @@ function renderPlaybackHeader() {
   else if (state.t < 300) ph.textContent = "משמרת בוקר";
   else if (state.t < 420) ph.textContent = "חפיפת משמרות";
   else if (state.t <= META.close) ph.textContent = "משמרת ערב";
-  else { ph.textContent = `אחרי הסגירה · +${(state.t - META.close).toFixed(0)} דק'`; ph.className = "over"; }
+  else { ph.textContent = `אחרי הסגירה, +${(state.t - META.close).toFixed(0)} דק'`; ph.className = "over"; }
 }
 
 function render(viewChanged = false) {
-  document.querySelectorAll("#viewTabs button").forEach(b => b.classList.toggle("on", b.dataset.view === state.view));
+  document.querySelectorAll("#viewTabs button").forEach(b => {
+    const on = b.dataset.view === state.view;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-selected", on ? "true" : "false");
+  });
   document.querySelectorAll("#dayBar button").forEach((b, i) => b.classList.toggle("on", i === state.day));
 
   const isSum = state.view === "summary";
@@ -1074,50 +1104,65 @@ function render(viewChanged = false) {
   renderDynamic();
 }
 
+// the inside of one room: what is happening in it now
+function roomBody(rs, t) {
+  const [status, gid, stage, inHint, pendHint, gStart, gSlot, gSize, gSkill, gIndep, gOp, pOp, pRem, pStart] = rs;
+  if (status === "playing") {
+    const elapsed = Math.max(0, t - gStart);
+    const frac = Math.min(1, elapsed / 60.0);
+    const stages = [1, 2, 3].map(s => `<i class="${s < stage ? "done" : (s === stage ? "cur" : "")}"></i>`).join("");
+    const who = inHint
+      ? `<div class="note wait">מפעיל ${gOp} נותן רמז</div>`
+      : (pendHint
+          ? `<div class="note wait">ממתינה לרמז ממפעיל ${gOp}</div>`
+          : `<div class="note muted">באחריות מפעיל ${gOp}</div>`);
+    return `
+      <div class="row"><span>קבוצה ${gid}, ${gSize} משתתפים</span><span class="muted">${num(elapsed.toFixed(0) + "/60")}</span></div>
+      <div class="room-m">${META.skills_he[gSkill] || gSkill}, עצמאות ${META.indep_he[gIndep] || gIndep}, מועד ${num(fmtClock(gSlot))}</div>
+      <div class="stages" title="שלב ${stage} מתוך 3">${stages}</div>
+      <div class="bar"><div style="transform:scaleX(${frac.toFixed(4)});background:${inHint ? "var(--act-hint)" : "var(--act-win)"}"></div></div>
+      ${who}`;
+  }
+  if (status === "prepping") {
+    const done = Math.max(0, t - pStart);
+    const frac = pRem > 0 ? Math.min(1, done / pRem) : 1;
+    return `
+      <div class="row"><span>מפעיל ${pOp} מכין את החדר</span><span class="muted">${num(Math.max(0, pRem - done).toFixed(1))} דק'</span></div>
+      <div class="bar"><div style="transform:scaleX(${frac.toFixed(4)});background:var(--act-prep)"></div></div>`;
+  }
+  if (status === "needs_prep") return `<div class="note muted">צריך הכנה של ${num(pRem.toFixed(1))} דק'</div>`;
+  return "";
+}
+function roomFoot(rs) {
+  const wGid = rs[14], nGid = rs[15], nSlot = rs[16];
+  if (wGid !== null) return `<span class="ink2">קבוצה ${wGid} תודרכה וממתינה</span>`;
+  if (nGid !== null) return `הבאה: קבוצה ${nGid} ב-${num(fmtClock(nSlot))}`;
+  return "אין הזמנות נוספות היום";
+}
 function renderRoomCardsHTML(snap, t) {
   return META.rooms.map((rm, idx) => {
     const rs = snap.r[idx];
-    const [status, gid, stage, inHint, pendHint, gStart, gSlot, gSize, gSkill, gIndep, gOp, pOp, pRem, pStart, wGid, nGid, nSlot] = rs;
-    const [stHe, stCol] = roomStatus(status);
-
-    let body = "";
-    if (status === "playing") {
-      const elapsed = Math.max(0, t - gStart);
-      const frac = Math.min(1, elapsed / 60.0);
-      const stages = [1, 2, 3].map(s => `<i class="${s < stage ? "done" : (s === stage ? "cur" : "")}"></i>`).join("");
-      const who = inHint
-        ? `<div class="note"><i class="dot" style="background:var(--hint)"></i>מפעיל ${gOp} נותן רמז</div>`
-        : (pendHint
-            ? `<div class="note"><i class="dot" style="background:var(--lose)"></i>ממתינה לרמז ממפעיל ${gOp}</div>`
-            : `<div class="note muted">באחריות מפעיל ${gOp}</div>`);
-      body = `
-        <div class="row"><span>קבוצה ${gid} · ${gSize} משתתפים</span><span class="muted">${num(elapsed.toFixed(0))}/60</span></div>
-        <div class="room-m">${META.skills_he[gSkill] || gSkill} · עצמאות ${META.indep_he[gIndep] || gIndep} · מועד ${num(fmtClock(gSlot))}</div>
-        <div class="stages" title="שלב ${stage} מתוך 3">${stages}</div>
-        <div class="bar"><div style="transform:scaleX(${frac.toFixed(4)});background:${inHint ? "var(--hint)" : "var(--ink-2)"}"></div></div>
-        ${who}`;
-    } else if (status === "prepping") {
-      const done = Math.max(0, t - pStart);
-      const frac = pRem > 0 ? Math.min(1, done / pRem) : 1;
-      body = `
-        <div class="row"><span>מפעיל ${pOp} מכין את החדר</span><span class="muted">${num(Math.max(0, pRem - done).toFixed(1))} דק'</span></div>
-        <div class="bar"><div style="transform:scaleX(${frac.toFixed(4)});background:var(--prep)"></div></div>`;
-    } else if (status === "needs_prep") {
-      body = `<div class="note muted">צריך הכנה של ${num(pRem.toFixed(1))} דק'</div>`;
-    }
-
-    const foot = wGid !== null
-      ? `<span style="color:var(--ink-2)">קבוצה ${wGid} תודרכה וממתינה</span>`
-      : (nGid !== null ? `הבאה: קבוצה ${nGid} · ${num(fmtClock(nSlot))}` : "אין הזמנות נוספות היום");
-
     return `
-      <div class="card room">
+      <div class="room">
         <div class="room-h">
-          <div><div class="room-n">${rm.name}</div><div class="room-m">${rm.diff_he} · ${rm.cap} משתתפים</div></div>
-          <span class="status"><i class="dot" style="background:${stCol}"></i>${stHe}</span>
+          <div><div class="room-n">${rm.name}</div><div class="room-m">${rm.diff_he}, ${num(rm.cap)} משתתפים</div></div>
+          <span class="chip ${rs[0]}">${roomStatus(rs[0])}</span>
         </div>
-        ${body}
-        <div class="room-f">${foot}</div>
+        ${roomBody(rs, t)}
+        <div class="room-f">${roomFoot(rs)}</div>
+      </div>`;
+  }).join("");
+}
+// the same rooms as rows, for the side-by-side comparison
+function renderRoomRowsHTML(snap, t) {
+  return META.rooms.map((rm, idx) => {
+    const rs = snap.r[idx];
+    return `
+      <div class="room">
+        <div><div class="room-n">${rm.name}</div><div class="room-m">${rm.diff_he}, ${num(rm.cap)} משתתפים</div></div>
+        <div class="room-body">${roomBody(rs, t) || '<div class="note muted">אין משחק כעת</div>'}</div>
+        <span class="chip ${rs[0]}">${roomStatus(rs[0])}</span>
+        <div class="room-f">${roomFoot(rs)}</div>
       </div>`;
   }).join("");
 }
@@ -1126,31 +1171,30 @@ function renderOpsHTML(snap) {
   return snap.o.map(op => {
     const [oid, shift, onShift, leaving, task, tgt, groups, hq] = op;
     const shHe = shift === "morning" ? "בוקר" : "ערב";
-    const st = !onShift ? "לא במשמרת" : (leaving ? `מסיים ויוצא` : taskLabel(task));
-    const col = !onShift ? "var(--line-strong)" : taskColor(task);
-    const target = onShift && tgt ? ` · ${String(tgt).replace("#", "")}` : "";
-    const load = onShift ? `${groups.length} קבוצות${hq > 0 ? ` · <span style="color:var(--hint)">${hq} רמז בתור</span>` : ""}` : "";
+    const st = !onShift ? "לא במשמרת" : (leaving ? "מסיים ויוצא" : taskLabel(task));
+    const cls = !onShift ? "off" : (task && task !== "idle" ? "busy" : "");
+    const target = onShift && tgt ? `<span class="tgt">${String(tgt).replace("#", "")}</span>` : "";
+    const load = onShift ? `${num(groups.length)} קבוצות${hq > 0 ? `, <span class="wait">${num(hq)} רמז בתור</span>` : ""}` : "";
     return `
       <div class="${onShift ? "" : "off"}">
-        <div class="who"><b>מפעיל ${oid}</b><span class="faint">${shHe}</span></div>
-        <span class="status"><i class="dot" style="background:${col}"></i>${st}<span class="faint">${target}</span></span>
-        <span class="muted" style="font-size:12px;">${load}</span>
+        <div class="who"><b>מפעיל ${oid}</b><span>${shHe}</span></div>
+        <div><span class="chip ${cls}">${st}</span>${target}</div>
+        <span class="load">${load}</span>
       </div>`;
   }).join("");
 }
 
 function renderQueuesHTML(snap) {
-  const empty = '<span class="faint" style="font-size:12px;">ריק</span>';
   const rows = [
-    ["ממתינות לתדרוך", snap.q[0].length, snap.q[0].map(g => `<span class="chip">${g}</span>`).join("")],
-    ["תודרכו וממתינות לחדר", snap.q[1].length, snap.q[1].map(g => `<span class="chip">${g}</span>`).join("")],
-    ["חדרים להכנה", snap.q[2].length, snap.q[2].map(r => `<span class="chip">${META.rooms[r].name}</span>`).join("")],
-    ["בקשות רמז", snap.q[3], snap.o.filter(o => o[7] > 0).map(o => `<span class="chip">מפעיל ${o[0]}: ${o[7]}</span>`).join("")],
+    ["ממתינות לתדרוך", snap.q[0].length, snap.q[0].join(", ")],
+    ["תודרכו וממתינות לחדר", snap.q[1].length, snap.q[1].join(", ")],
+    ["חדרים להכנה", snap.q[2].length, snap.q[2].map(r => META.rooms[r].name).join(", ")],
+    ["בקשות רמז", snap.q[3], snap.o.filter(o => o[7] > 0).map(o => `מפעיל ${o[0]}: ${o[7]}`).join(", ")],
   ];
-  return rows.map(([lbl, n, chips]) => `
-    <div style="align-items:flex-start;">
-      <div style="min-width:0;"><div>${lbl}</div><div class="chips">${chips || empty}</div></div>
-      <span class="q-count ${n ? "" : "faint"}">${n}</span>
+  return rows.map(([lbl, n, ids], i) => `
+    <div>
+      <div style="min-width:0;"><div class="q-l">${lbl}</div>${ids ? `<div class="${i < 2 ? "q-ids" : "room-m"}">${ids}</div>` : ""}</div>
+      <span class="q-n num ${n ? "" : "zero"}">${n}</span>
     </div>`).join("");
 }
 
@@ -1172,25 +1216,25 @@ function renderDynamic() {
   const vs = POL_HE[other];
 
   document.getElementById("kpiGrid").innerHTML = `
-    <div class="kpi"><div class="kpi-l">משחקים שהסתיימו</div>
+    <div><div class="kpi-l">משחקים שהסתיימו</div>
       <div class="kpi-v">${num(gDone)}<small>${playingNow} במשחק</small></div>
       <div class="kpi-s">${num(winPct + "%")} הצליחו</div></div>
-    <div class="kpi"><div class="kpi-l">עיכוב ממוצע בתחילת משחק</div>
+    <div><div class="kpi-l">עיכוב ממוצע בתחילת משחק</div>
       <div class="kpi-v">${num(avgDelay.toFixed(1))}<small>דק'</small></div>
       <div class="kpi-s">${deltaText(avgDelay - ok[4], true, " דק'", vs, 1)}</div></div>
-    <div class="kpi"><div class="kpi-l">ניצולת מפעילים</div>
+    <div><div class="kpi-l">ניצולת מפעילים</div>
       <div class="kpi-v">${num(utilTot.toFixed(0) + "%")}</div>
-      <div class="split" title="תדרוך ${ub.toFixed(1)}% · רמזים ${uh.toFixed(1)}% · הכנה ${up.toFixed(1)}%">
-        <div style="width:${ub}%;background:var(--brief)"></div><div style="width:${uh}%;background:var(--hint)"></div><div style="width:${up}%;background:var(--prep)"></div>
+      <div class="split" title="תדרוך ${ub.toFixed(1)}%, רמזים ${uh.toFixed(1)}%, הכנה ${up.toFixed(1)}%">
+        <div style="width:${ub}%;background:var(--act-brief)"></div><div style="width:${uh}%;background:var(--act-hint)"></div><div style="width:${up}%;background:var(--act-prep)"></div>
       </div></div>
-    <div class="kpi"><div class="kpi-l">המתנה ממוצעת לרמז</div>
+    <div><div class="kpi-l">המתנה ממוצעת לרמז</div>
       <div class="kpi-v">${num((avgHw * 60).toFixed(0))}<small>שנ'</small></div>
       <div class="kpi-s">${deltaText((avgHw - ok[5]) * 60, true, " שנ'", vs, 0)}</div></div>
-    <div class="kpi"><div class="kpi-l">קטיעות הכנה</div>
+    <div><div class="kpi-l">קטיעות הכנה</div>
       <div class="kpi-v">${num(prepInt)}</div>
       <div class="kpi-s">${deltaText(prepInt - ok[9], true, "", vs, 0)}</div></div>
-    <div class="kpi"><div class="kpi-l">בתורים כעת</div>
-      <div class="kpi-v ${qTot ? "" : "faint"}">${num(qTot)}</div>
+    <div><div class="kpi-l">בתורים כעת</div>
+      <div class="kpi-v">${num(qTot)}</div>
       <div class="kpi-s">${playingNow} חדרים במשחק</div></div>`;
 
   const hints = snap.r.filter(r => r[0] === "playing" && (r[3] || r[4])).length;
@@ -1207,92 +1251,99 @@ function axisSVG(xOf, maxT, y1, y2, H) {
   let out = "";
   for (let t = 0; t <= maxT; t += 60) {
     const x = xOf(t);
-    out += `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${COL.line}"/>`;
-    out += `<text x="${x}" y="${H - 6}" font-size="11" fill="${COL.muted}" text-anchor="middle">${fmtClock(t)}</text>`;
+    out += `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${COL.rule}"/>`;
+    out += `<text class="m" x="${x}" y="${H - 6}" font-size="11" fill="${COL.muted}" text-anchor="middle">${fmtClock(t)}</text>`;
   }
   return out;
 }
+// the playhead is the one amber line: where the day is now
 function playheadSVG(x, y1, y2) {
-  return `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${COL.ink}" stroke-width="1.5"/>`
-       + `<path d="M${x - 5},${y1 - 7} h10 l-5,6 z" fill="${COL.ink}"/>`;
+  return `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${COL.accent}" stroke-width="1.5"/>`
+       + `<path d="M${x - 5},${y1 - 7} h10 l-5,6 z" fill="${COL.accent}"/>`;
 }
 function barColor(kind) { return kind === "win" ? COL.win : (kind === "lose" ? COL.lose : COL.prep); }
+function closeLine(x, y1, y2, withLabel) {
+  let out = `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${COL.rule2}" stroke-dasharray="3,3"/>`;
+  if (withLabel) out += `<text x="${x - 4}" y="${y1 - 4}" font-size="11" fill="${COL.muted}" text-anchor="end">סגירה</text>`;
+  return out;
+}
 
 function renderMainGanttSVG(dObj) {
   const svg = document.getElementById("ganttSvg");
-  const W = 1100, H = 540, L = 132, R = 16, PW = W - L - R;
+  const W = 1100, H = 560, L = 140, R = 16, PW = W - L - R;
   const minT = Math.min(-20, dObj.min_t), maxT = Math.max(META.close + 20, dObj.max_t);
   const xOf = (t) => L + ((t - minT) / (maxT - minT)) * PW;
-  const lbl = (x, y, s) => `<text x="${x}" y="${y}" font-size="11" fill="${COL.muted}" text-anchor="end">${s}</text>`;
-  const head = (y, s) => `<text x="${L - 8}" y="${y}" font-size="11" font-weight="600" fill="${COL.ink}" text-anchor="end">${s}</text>`;
+  const lbl = (x, y, s) => `<text x="${x}" y="${y}" font-size="12" fill="${COL.muted}" text-anchor="end">${s}</text>`;
+  const head = (y, s) => `<text x="${L - 8}" y="${y}" font-size="12" font-weight="500" fill="${COL.ink}" text-anchor="end">${s}</text>`;
 
   let out = axisSVG(xOf, maxT, 18, H - 22, H);
-  const xClose = xOf(META.close);
-  out += `<line x1="${xClose}" y1="18" x2="${xClose}" y2="${H - 22}" stroke="${COL.faint}" stroke-dasharray="3,3"/>`;
-  out += `<text x="${xClose - 4}" y="12" font-size="10" fill="${COL.muted}" text-anchor="end">סגירה</text>`;
+  out += closeLine(xOf(META.close), 18, H - 22, true);
 
   // rooms
   out += head(16, "חדרים");
-  META.slots.forEach(s => { const x = xOf(s); out += `<line x1="${x}" y1="26" x2="${x}" y2="172" stroke="${COL.faint}" stroke-width="1" stroke-dasharray="1,3"/>`; });
   META.rooms.forEach((rm, i) => {
     const y = 28 + i * 29;
     out += lbl(L - 8, y + 14, rm.name);
-    out += `<rect x="${L}" y="${y}" width="${PW}" height="20" fill="${COL.sunken}" rx="4"/>`;
+    out += `<rect x="${L}" y="${y}" width="${PW}" height="20" fill="${COL.track}" rx="3"/>`;
   });
   dObj.room_bars.forEach(([rIdx, kind, s, e, label, gid, dly]) => {
     const x = xOf(s), w = Math.max(1.5, xOf(e) - x), y = 28 + rIdx * 29;
     const tip = kind === "prep"
-      ? `${META.rooms[rIdx].name} · הכנה · ${fmtClock(s)}–${fmtClock(e)} (${(e - s).toFixed(0)} דק')`
-      : `${META.rooms[rIdx].name} · קבוצה ${gid} ${kind === "win" ? "הצליחה" : "לא הצליחה"} · ${fmtClock(s)}–${fmtClock(e)} · עיכוב ${dly} דק'`;
-    out += `<rect x="${x}" y="${y + 2}" width="${w}" height="16" rx="3" fill="${barColor(kind)}" data-tip="${tip.replace(/"/g, "&quot;")}"/>`;
-    if (w > 30 && label) out += `<text x="${x + w / 2}" y="${y + 13.5}" font-size="9" fill="#fff" fill-opacity=".9" text-anchor="middle" pointer-events="none">${label.replace("g", "")}</text>`;
+      ? `${META.rooms[rIdx].name}: הכנה\n${fmtClock(s)}–${fmtClock(e)}, ${(e - s).toFixed(0)} דק'`
+      : `${META.rooms[rIdx].name}: קבוצה ${gid} ${kind === "win" ? "הצליחה" : "לא הצליחה"}\n${fmtClock(s)}–${fmtClock(e)}, עיכוב ${dly} דק'`;
+    out += `<rect x="${x}" y="${y + 2}" width="${w}" height="16" rx="2" fill="${barColor(kind)}" data-tip="${attr(tip)}"/>`;
+    if (w > 30 && label) out += `<text class="m" x="${x + w / 2}" y="${y + 13.5}" font-size="10" fill="${COL.onBar}" text-anchor="middle" pointer-events="none">${label.replace("g", "")}</text>`;
   });
 
   // operators
-  out += head(198, "מפעילים");
+  out += head(200, "מפעילים");
   const rowOf = {};
   dObj.shifts.forEach(([oid, sh, ss, se], row) => {
     rowOf[oid] = row;
-    const y = 206 + row * 26;
-    out += lbl(L - 8, y + 13, `מפעיל ${oid} · ${sh === "morning" ? "בוקר" : "ערב"}`);
-    out += `<rect x="${xOf(ss)}" y="${y}" width="${Math.max(2, xOf(se) - xOf(ss))}" height="18" rx="4" fill="${COL.sunken}"/>`;
+    const y = 208 + row * 26;
+    out += lbl(L - 8, y + 13, `מפעיל ${oid}, ${sh === "morning" ? "בוקר" : "ערב"}`);
+    out += `<rect x="${xOf(ss)}" y="${y}" width="${Math.max(2, xOf(se) - xOf(ss))}" height="18" rx="3" fill="${COL.track}"/>`;
   });
   const x17 = xOf(420);
-  out += `<line x1="${x17}" y1="202" x2="${x17}" y2="${206 + dObj.shifts.length * 26}" stroke="${COL.faint}" stroke-dasharray="3,3"/>`;
+  out += `<line x1="${x17}" y1="204" x2="${x17}" y2="${208 + dObj.shifts.length * 26}" stroke="${COL.rule2}" stroke-dasharray="3,3"/>`;
   dObj.op_tasks.forEach(([oid, sh, task, s, e, tgt]) => {
     const row = rowOf[oid];
     if (row === undefined) return;
-    const y = 208 + row * 26, x = xOf(s), w = Math.max(1.5, xOf(e) - x);
+    const y = 210 + row * 26, x = xOf(s), w = Math.max(1.5, xOf(e) - x);
     const col = task === "briefing" ? COL.brief : (task === "hint" ? COL.hint : COL.prep);
-    const tip = `מפעיל ${oid} · ${taskLabel(task)} ${tgt} · ${fmtClock(s)}–${fmtClock(e)} (${(e - s).toFixed(1)} דק')`;
-    out += `<rect x="${x}" y="${y}" width="${w}" height="14" rx="2" fill="${col}" data-tip="${tip.replace(/"/g, "&quot;")}"/>`;
+    const tip = `מפעיל ${oid}: ${taskLabel(task)} ${tgt}\n${fmtClock(s)}–${fmtClock(e)}, ${(e - s).toFixed(1)} דק'`;
+    out += `<rect x="${x}" y="${y}" width="${w}" height="14" rx="2" fill="${col}" data-tip="${attr(tip)}"/>`;
   });
 
-  // queues
-  out += head(394, "תורים");
-  const qTop = 402, qH = 104;
-  out += `<rect x="${L}" y="${qTop}" width="${PW}" height="${qH}" fill="${COL.sunken}" rx="4"/>`;
+  // queues: four small rows on one shared scale
+  out += head(396, "תורים");
   const snaps = dObj.snaps;
   let maxQ = 1;
   snaps.forEach(sn => { maxQ = Math.max(maxQ, sn.q[0].length, sn.q[1].length, sn.q[2].length, sn.q[3]); });
-  const yQ = (v) => qTop + qH - 4 - (v / maxQ) * (qH - 12);
-  [[s => s.q[0].length, COL.brief], [s => s.q[1].length, COL.lose], [s => s.q[2].length, COL.prep], [s => s.q[3], COL.hint]]
-    .forEach(([get, col]) => {
-      let pts = "";
-      for (let i = 0; i < snaps.length; i++) {
-        const y1 = yQ(get(snaps[i]));
-        pts += `${xOf(snaps[i].t).toFixed(1)},${y1.toFixed(1)} `;
-        if (i + 1 < snaps.length) pts += `${xOf(snaps[i + 1].t).toFixed(1)},${y1.toFixed(1)} `;
-      }
-      out += `<polyline fill="none" stroke="${col}" stroke-width="1.5" stroke-linejoin="round" points="${pts}"/>`;
-    });
-  out += lbl(L - 8, qTop + 12, maxQ) + lbl(L - 8, qTop + qH - 2, 0);
-  [["ממתינות לתדרוך", COL.brief], ["ממתינות לחדר", COL.lose], ["חדרים להכנה", COL.prep], ["בקשות רמז", COL.hint]]
-    .forEach(([name, col], i) => {
-      const x = W - R - 12 - i * 112;
-      out += `<line x1="${x - 14}" y1="${qTop + 13}" x2="${x}" y2="${qTop + 13}" stroke="${col}" stroke-width="2"/>`;
-      out += `<text x="${x - 20}" y="${qTop + 17}" font-size="10" fill="${COL.muted}" text-anchor="end">${name}</text>`;
-    });
+  const rowsQ = [
+    ["ממתינות לתדרוך", s => s.q[0].length],
+    ["ממתינות לחדר", s => s.q[1].length],
+    ["חדרים להכנה", s => s.q[2].length],
+    ["בקשות רמז", s => s.q[3]],
+  ];
+  const qTop = 404, qH = 26, qGap = 6;
+  rowsQ.forEach(([name, get], i) => {
+    const top = qTop + i * (qH + qGap);
+    const base = top + qH;
+    const yQ = (v) => base - (v / maxQ) * (qH - 2);
+    out += lbl(L - 8, top + 17, name);
+    out += `<rect x="${L}" y="${top}" width="${PW}" height="${qH}" fill="${COL.track}" rx="3"/>`;
+    let pts = `${xOf(snaps[0].t).toFixed(1)},${base} `;
+    for (let j = 0; j < snaps.length; j++) {
+      const y1 = yQ(get(snaps[j])).toFixed(1);
+      pts += `${xOf(snaps[j].t).toFixed(1)},${y1} `;
+      if (j + 1 < snaps.length) pts += `${xOf(snaps[j + 1].t).toFixed(1)},${y1} `;
+    }
+    pts += `${xOf(snaps[snaps.length - 1].t).toFixed(1)},${base}`;
+    out += `<polygon points="${pts}" fill="${COL.coolSoft}" stroke="${COL.cool}" stroke-width="1" stroke-linejoin="round"/>`;
+  });
+  out += `<text class="m" x="${W - R}" y="${qTop - 8}" font-size="11" fill="${COL.ink2}" text-anchor="end">${maxQ}</text>`;
+  out += `<text x="${W - R - 16}" y="${qTop - 8}" font-size="11" fill="${COL.muted}" text-anchor="end">גובה שורה מלא</text>`;
 
   out += playheadSVG(xOf(state.t), 18, H - 22);
   svg.innerHTML = out;
@@ -1327,11 +1378,10 @@ function attachScrubAndTooltips(svg, L, PW, minT, maxT) {
 }
 
 function renderEventFeed(dObj) {
-  const kindCol = { win: COL.win, lose: COL.lose, interrupt: COL.hint, shift: COL.prep, start: COL.brief, close: COL.ink };
   const events = dObj.events.filter(ev => ev[0] <= state.t + 1e-6).slice(-60).reverse();
   document.getElementById("eventFeed").innerHTML = events.map(([t, kind, txt]) => `
-    <div><time class="num">${fmtClock(t)}</time><i class="dot" style="background:${kindCol[kind] || COL.faint}"></i><span>${txt}</span></div>`
-  ).join("") || '<div class="faint" style="display:block;">עוד לא התרחשו אירועים.</div>';
+    <div><time class="num">${fmtClock(t)}</time><span>${txt}</span></div>`
+  ).join("") || '<div class="empty">עוד לא התרחשו אירועים. הפעילו את היום או גררו את ציר הזמן.</div>';
 }
 
 // ---------- compare ----------
@@ -1340,9 +1390,9 @@ function renderCompareView() {
   const { snap: bs, k: bk } = interpKpis(bObj, state.t);
   const { snap: ss, k: sk } = interpKpis(sObj, state.t);
   const pair = (label, b, s, diff, lowerBetter, unit, d) => `
-    <div class="kpi"><div class="kpi-l">${label}</div>
+    <div><div class="kpi-l">${label}</div>
       <div class="kpi-v">${num(s)}<small>${unit}</small></div>
-      <div class="kpi-s"><span class="faint">בסיס ${num(b)}</span> · ${deltaText(diff, lowerBetter, "", "בסיס", d).replace(/ <span class="faint">לעומת בסיס<\/span>/, "")}</div></div>`;
+      <div class="kpi-s">${deltaText(diff, lowerBetter, "", "בסיס", d)} (${num(b)})</div></div>`;
   const qb = bs.q[0].length + bs.q[1].length + bs.q[2].length + bs.q[3];
   const qs = ss.q[0].length + ss.q[1].length + ss.q[2].length + ss.q[3];
   const ub = bk[6] + bk[7] + bk[8], us = sk[6] + sk[7] + sk[8];
@@ -1354,32 +1404,32 @@ function renderCompareView() {
     + pair("המתנה ממוצעת לרמז", (bk[5] * 60).toFixed(0), (sk[5] * 60).toFixed(0), (sk[5] - bk[5]) * 60, true, "שנ'", 0)
     + pair("בתורים כעת", qb, qs, qs - qb, true, "", 0);
 
-  const side = (snap) => `<div class="rooms">${renderRoomCardsHTML(snap, state.t)}</div><div class="list">${renderOpsHTML(snap)}</div>`;
+  const side = (snap) => `<div class="panels rooms-rows">${renderRoomRowsHTML(snap, state.t)}</div>
+    <div class="card" style="margin:0"><div class="h2"><h2>מפעילים</h2></div><div class="list ops">${renderOpsHTML(snap)}</div></div>`;
   document.getElementById("cmpBaseBody").innerHTML = side(bs);
   document.getElementById("cmpSmartBody").innerHTML = side(ss);
 
   const svg = document.getElementById("cmpSvg");
-  const W = 1100, H = 360, L = 132, R = 16, PW = W - L - R;
+  const W = 1100, H = 360, L = 140, R = 16, PW = W - L - R;
   const minT = Math.min(-20, bObj.min_t, sObj.min_t), maxT = Math.max(META.close + 20, bObj.max_t, sObj.max_t);
   const xOf = (t) => L + ((t - minT) / (maxT - minT)) * PW;
   let out = axisSVG(xOf, maxT, 14, H - 22, H);
   const half = (obj, yOff, title, sw) => {
-    out += `<rect x="${L - 70}" y="${yOff - 9}" width="9" height="9" rx="2" fill="${sw}"/>`;
-    out += `<text x="${L - 8}" y="${yOff}" font-size="11" font-weight="600" fill="${COL.ink}" text-anchor="end">${title}</text>`;
+    out += `<rect x="${L - 76}" y="${yOff - 9}" width="12" height="8" rx="2" fill="${sw}"/>`;
+    out += `<text x="${L - 8}" y="${yOff}" font-size="12" font-weight="500" fill="${COL.ink}" text-anchor="end">${title}</text>`;
     META.rooms.forEach((rm, i) => {
       const y = yOff + 8 + i * 26;
-      out += `<text x="${L - 8}" y="${y + 13}" font-size="11" fill="${COL.muted}" text-anchor="end">${rm.name}</text>`;
-      out += `<rect x="${L}" y="${y}" width="${PW}" height="18" fill="${COL.sunken}" rx="4"/>`;
+      out += `<text x="${L - 8}" y="${y + 13}" font-size="12" fill="${COL.muted}" text-anchor="end">${rm.name}</text>`;
+      out += `<rect x="${L}" y="${y}" width="${PW}" height="18" fill="${COL.track}" rx="3"/>`;
     });
     obj.room_bars.forEach(([rIdx, kind, s, e]) => {
       const y = yOff + 8 + rIdx * 26, x = xOf(s), w = Math.max(1.5, xOf(e) - x);
-      out += `<rect x="${x}" y="${y + 2}" width="${w}" height="14" rx="3" fill="${barColor(kind)}"/>`;
+      out += `<rect x="${x}" y="${y + 2}" width="${w}" height="14" rx="2" fill="${barColor(kind)}"/>`;
     });
   };
   half(bObj, 16, "בסיס", COL.polBase);
   half(sObj, 186, "חלופית", COL.polAlt);
-  const xc = xOf(META.close);
-  out += `<line x1="${xc}" y1="14" x2="${xc}" y2="${H - 22}" stroke="${COL.faint}" stroke-dasharray="3,3"/>`;
+  out += closeLine(xOf(META.close), 14, H - 22, false);
   out += playheadSVG(xOf(state.t), 14, H - 22);
   svg.innerHTML = out;
   attachScrubAndTooltips(svg, L, PW, minT, maxT);
@@ -1400,17 +1450,17 @@ function renderSummary() {
     <thead><tr><th>מדד</th><th class="n">בסיס</th><th class="n">חלופית</th><th class="n">הפרש</th><th>מובהקות</th></tr></thead>
     <tbody>${s.paired.map(r => `
       <tr>
-        <td>${r.label} <span class="faint">(${r.unit})</span></td>
+        <td>${r.label} <span class="u">(${r.unit})</span></td>
         <td class="n">${pm(r.base, r.base_ci)}</td>
         <td class="n">${pm(r.smart, r.smart_ci)}</td>
-        <td class="n"><b style="font-weight:600">${num(`${signed(r.diff, 2)} ± ${f2(r.diff_ci)}`)}</b></td>
-        <td class="sig">${r.sig ? '<span class="status"><i class="dot" style="background:var(--ink)"></i>מובהק</span>' : '<span class="faint">לא מובהק</span>'}</td>
+        <td class="n d">${num(`${signed(r.diff, 2)} ± ${f2(r.diff_ci)}`)}</td>
+        <td>${r.sig ? '<span class="chip playing">מובהק</span>' : '<span class="u">לא מובהק</span>'}</td>
       </tr>`).join("")}</tbody>`;
 
   const specs = [
+    ["delay_slot", "עיכוב ממוצע לפי מועד", "דק'", "wide"],
     ["util", "ניצולת מפעילים לפי משימה", "%", ""],
     ["delay_day", "עיכוב ממוצע לפי יום", "דק'", ""],
-    ["delay_slot", "עיכוב ממוצע לפי מועד", "דק'", "wide"],
     ["occ_room", "אחוז זמן משחק בחדר", "%", ""],
     ["hint_wait", "המתנה לרמז לפי עצמאות", "דק'", ""],
     ["success_diff", "אחוז הצלחה לפי קושי", "%", ""],
@@ -1426,26 +1476,26 @@ function renderSummary() {
     let g = "";
     for (let v = 0; v <= maxV + 1e-9; v += step) {
       const y = yOf(v);
-      g += `<line x1="${L}" y1="${y}" x2="${W - R}" y2="${y}" stroke="${COL.line}"/>`;
-      g += `<text x="${L - 6}" y="${y + 3.5}" font-size="10" fill="${COL.muted}" text-anchor="end">${+v.toFixed(2)}</text>`;
+      g += `<line x1="${L}" y1="${y}" x2="${W - R}" y2="${y}" stroke="${COL.rule}"/>`;
+      g += `<text class="m" x="${L - 6}" y="${y + 3.5}" font-size="10" fill="${COL.muted}" text-anchor="end">${+v.toFixed(2)}</text>`;
     }
     items.forEach((it, i) => {
       const cx = L + grpW * (n - 1 - i + 0.5);   // right-to-left category order
       const bar = (val, ci, x0, col) => {
         const y = yOf(val);
         g += `<rect x="${x0}" y="${y}" width="${bw}" height="${Math.max(0, T + PH - y)}" fill="${col}" rx="2"/>`;
-        g += `<line x1="${x0 + bw / 2}" y1="${yOf(val + ci)}" x2="${x0 + bw / 2}" y2="${yOf(Math.max(0, val - ci))}" stroke="${COL.muted}" stroke-width="1"/>`;
+        g += `<line x1="${x0 + bw / 2}" y1="${yOf(val + ci)}" x2="${x0 + bw / 2}" y2="${yOf(Math.max(0, val - ci))}" stroke="${COL.ink2}" stroke-width="1"/>`;
       };
       bar(it.base, it.base_ci, cx + 1, COL.polBase);
       bar(it.smart, it.smart_ci, cx - bw - 1, COL.polAlt);
-      g += `<text x="${cx}" y="${H - 12}" font-size="11" fill="${COL.ink}" fill-opacity=".75" text-anchor="middle">${it.label}</text>`;
+      g += `<text x="${cx}" y="${H - 12}" font-size="12" fill="${COL.muted}" text-anchor="middle">${it.label}</text>`;
     });
     return `
-      <div class="card panel ${cls}">
-        <div class="h2"><span>${title} <span class="faint" style="font-weight:400">(${unit})</span></span>
-          <small class="legend" style="gap:10px"><span><i class="dot" style="background:var(--pol-base);border-radius:2px"></i>בסיס</span><span><i class="dot" style="background:var(--pol-alt);border-radius:2px"></i>חלופית</span></small></div>
-        <svg class="chart" viewBox="0 0 ${W} ${H}">${g}</svg>
-      </div>`;
+      <section class="${cls}">
+        <div class="h2"><h2>${title} <span class="u" style="font-weight:400">(${unit})</span></h2>
+          <div class="legend"><span><i class="sw" style="background:var(--pol-base)"></i>בסיס</span><span><i class="sw" style="background:var(--pol-alt)"></i>חלופית</span></div></div>
+        <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}">${g}</svg>
+      </section>`;
   }).join("");
 }
 
