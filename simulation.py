@@ -69,9 +69,10 @@ class DaySimulation:
     def run(self):
         self._init_day()
         while self.fel:
-            t, kind, _, obj, ver = heapq.heappop(self.fel)
-            self.t = t
-            self.handlers[kind](obj, ver)
+            self.t = self.fel[0][0]
+            while self.fel and self.fel[0][0] == self.t:
+                _, kind, _, obj, ver = heapq.heappop(self.fel)
+                self.handlers[kind](obj, ver)
             self.dispatch()
             if self.trace is not None:
                 self.trace.snapshot(self)
@@ -96,6 +97,8 @@ class DaySimulation:
 
     def _close_day(self):
         end = max(C.CLOSE, self.last_work)
+        if self.trace is not None:
+            self.trace.close_day(self, end)
         for op in self.ops:
             if op.on_shift:
                 self.stats.on_shift += end - op.shift_start
@@ -110,7 +113,7 @@ class DaySimulation:
         # 1. Hints (fixed rules, same for every policy): only the responsible operator may
         #    give the hint; it interrupts room preparation but never a briefing or a hint.
         for op in self.ops:
-            if op.on_shift and op.hint_q and op.task in (IDLE, PREP):
+            if op.on_shift and not op.leaving and op.hint_q and op.task in (IDLE, PREP):
                 if op.task == PREP:
                     self._interrupt_prep(op)
                 self._start_hint(op, op.hint_q[0])
@@ -309,8 +312,26 @@ class DaySimulation:
     def _shift_start(self, op: Operator, _):
         op.on_shift, op.shift_start = True, self.t
 
+    def _staying_operators(self, op: Operator) -> list[Operator]:
+        return [o for o in self.ops
+                if o.on_shift and not o.leaving and o is not op and o.planned_end > self.t]
+
+    def _transfer_all_groups(self, op: Operator, staying: list[Operator]):
+        """Hand the operator's groups (and their waiting hint requests) one by one to the
+        staying operator with the fewest groups (ties at random)."""
+        for g in list(op.groups):
+            fewest = min(len(o.groups) for o in staying)
+            ties = [o for o in staying if len(o.groups) == fewest]
+            self._transfer(g, op, ties[self.rng.integers(len(ties))])
+
     def _shift_end(self, op: Operator, _):
-        if op.task in (BRIEFING, HINT):       # not interruptible: leave when done
+        staying = self._staying_operators(op)
+        if not staying:                        # nobody to take over: stay on
+            op.leaving = False
+            return
+        # Hand over active groups & waiting hint requests immediately at shift end (Assumption 8.4)
+        self._transfer_all_groups(op, staying)
+        if op.task in (BRIEFING, HINT):        # not interruptible: finish current task then leave
             op.leaving = True
             return
         if op.task == PREP:
@@ -318,17 +339,13 @@ class DaySimulation:
         self._leave(op)
 
     def _leave(self, op: Operator):
-        """Hand the operator's groups (and their waiting hint requests) one by one to the
-        staying operator with the fewest groups (ties at random), then go off shift."""
-        staying = [o for o in self.ops
-                   if o.on_shift and not o.leaving and o is not op and o.planned_end > self.t]
-        if not staying:                        # nobody to take over: stay on
-            op.leaving = False
-            return
-        for g in list(op.groups):
-            fewest = min(len(o.groups) for o in staying)
-            ties = [o for o in staying if len(o.groups) == fewest]
-            self._transfer(g, op, ties[self.rng.integers(len(ties))])
+        """Go off shift (re-checking group handover in case another group remained)."""
+        if op.groups:
+            staying = self._staying_operators(op)
+            if not staying:
+                op.leaving = False
+                return
+            self._transfer_all_groups(op, staying)
         op.on_shift, op.leaving = False, False
         self.stats.on_shift += self.t - op.shift_start
 

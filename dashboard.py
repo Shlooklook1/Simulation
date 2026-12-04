@@ -60,6 +60,13 @@ class Trace:
             if o.on_shift:
                 self.shifts[f"op{o.id} ({o.shift})"] = (o.shift_start, sim.t)
 
+    def close_day(self, sim, end):
+        for o in sim.ops:
+            if o.on_shift:
+                self.shifts[f"op{o.id} ({o.shift})"] = (o.shift_start, end)
+        if end > sim.t:
+            self.snaps.append((end, 0, 0, 0, 0, 0))
+
 
 def clock(m, _=None):
     m = int(round(m))
