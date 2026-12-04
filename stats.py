@@ -23,8 +23,27 @@ N_HOURS = math.ceil(C.CLOSE / 60)                                     # 13 hour 
 HOUR_CAP = np.array([min(60, C.CLOSE - 60 * h) for h in range(N_HOURS)], float)
 HOUR_LABELS = [f"{10 + h}:00" for h in range(N_HOURS)]
 
-# t(0.975, 49) for a 95% CI over 50 weeks; normal value for other sizes (no scipy needed)
-_T975 = {50: 2.0096}
+# Exact two-sided 95% Student-t critical values t(0.975, df) for df = 1..50
+_T975_DF = {
+    1: 12.7062, 2: 4.3027, 3: 3.1824, 4: 2.7764, 5: 2.5706,
+    6: 2.4469, 7: 2.3646, 8: 2.3060, 9: 2.2622, 10: 2.2281,
+    11: 2.2010, 12: 2.1788, 13: 2.1604, 14: 2.1448, 15: 2.1314,
+    16: 2.1199, 17: 2.1098, 18: 2.1009, 19: 2.0930, 20: 2.0860,
+    21: 2.0796, 22: 2.0739, 23: 2.0687, 24: 2.0639, 25: 2.0595,
+    26: 2.0555, 27: 2.0518, 28: 2.0484, 29: 2.0452, 30: 2.0423,
+    31: 2.0395, 32: 2.0369, 33: 2.0345, 34: 2.0322, 35: 2.0301,
+    36: 2.0281, 37: 2.0262, 38: 2.0244, 39: 2.0227, 40: 2.0211,
+    41: 2.0195, 42: 2.0181, 43: 2.0167, 44: 2.0154, 45: 2.0141,
+    46: 2.0129, 47: 2.0117, 48: 2.0106, 49: 2.0096, 50: 2.0086,
+}
+
+
+def _t_crit(df: int) -> float:
+    if df < 1:
+        return float("nan")
+    if df in _T975_DF:
+        return _T975_DF[df]
+    return 1.95996 + 2.3723 / df + 2.8225 / (df * df)
 
 
 class WeekStats:
@@ -139,8 +158,8 @@ def summarize(weeks: list[WeekStats], policy: str) -> dict[str, pd.DataFrame]:
         with np.errstate(invalid="ignore", divide="ignore"):
             mean = np.nanmean(values, axis=0)
             sd = np.nanstd(values, axis=0, ddof=1)
-        t = _T975.get(len(weeks), 1.96)
-        half = t * sd / np.sqrt(n)
+        t_arr = np.vectorize(_t_crit, otypes=[float])(n - 1)
+        half = t_arr * sd / np.sqrt(n)
         rows = []
         for idx in np.ndindex(mean.shape):
             row = {"policy": policy}
