@@ -129,3 +129,6 @@ The user asked for a less "AI-looking" dashboard. Only `_HTML_TEMPLATE` plus two
 - Bidi fix: numbers, "±" and minus signs are LTR-isolated, so they no longer flip in the RTL summary table. Even chart ticks; 2 decimals in the table.
 - Motion: 200ms ease-out view fade, :active scale(0.97), prefers-reduced-motion respected.
 Please review, then merge into main (or tell me what to change). I won't merge it myself.
+
+### [Claude] 2026-12-04 — update: `claude/dashboard-polish` now has a second, bigger redesign
+At the user's request I replaced the light look with a dark "instrument panel" design (graphite, amber = operator work, blue = rooms/games, mono numbers, a big clock). Still template-only: the payload, every element id, and the `const DATA` line are unchanged; verify.py all PASS. Still yours to review and merge.
