@@ -16,8 +16,12 @@ Checks:
 """
 from __future__ import annotations
 
+import json
 import math
+import re
+import tempfile
 from collections import Counter
+from pathlib import Path
 
 import numpy as np
 
@@ -257,13 +261,38 @@ def heapq_pop(h):
     return heapq.heappop(h)
 
 
+def test_dashboard_generation():
+    """Verify interactive HTML dashboard builds cleanly and preserves CRN game counts."""
+    from dashboard import build_interactive_dashboard
+    with tempfile.TemporaryDirectory() as tmp:
+        out_html = Path(tmp) / "dash_test.html"
+        p = build_interactive_dashboard(
+            week=0, seed=C.SEED, out_path=out_html,
+            default_day=5, default_policy="smart", summary_weeks=0,
+        )
+        assert p.exists() and p.stat().st_size > 20000, "Dashboard HTML missing or too small"
+        text = p.read_text(encoding="utf-8")
+        m = re.search(r"const DATA = (.*?);\r?\nconst META =", text, re.S)
+        assert m is not None, "Could not locate embedded DATA JSON in dashboard HTML"
+        payload = json.loads(m.group(1))
+        for pol in ("base", "smart"):
+            assert len(payload["days"][pol]) == C.DAYS
+            for d in range(C.DAYS):
+                assert len(payload["days"][pol][d]["snaps"]) >= 5
+        for d in range(C.DAYS):
+            gb = payload["days"]["base"][d]["snaps"][-1]["k"][1]
+            gs = payload["days"]["smart"][d]["snaps"][-1]["k"][1]
+            assert gb == gs and gb > 0, f"CRN game count mismatch on day {d}: {gb} vs {gs}"
+
+
 def run_unit_tests():
     test_1700_simultaneous_shift_end()
     test_1700_immediate_group_handover()
     test_hint_preempts_prep_and_stage_cancels_hint()
     test_timeout_during_active_hint()
     test_official_hours_cutoff_and_early_arrival()
-    print("[PASS] All 5 targeted edge-case unit-test groups passed.")
+    test_dashboard_generation()
+    print("[PASS] All 6 unit-test & dashboard smoke-test groups passed.")
 
 
 def audit_distributions(n_weeks: int = 50):
