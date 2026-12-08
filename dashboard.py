@@ -607,6 +607,12 @@ button { font: inherit; color: inherit; }
 .tabs button.on { color: var(--color-ink); background: var(--color-paper-2); box-shadow: inset 0 -2px 0 var(--color-accent); }
 .tabs button:active { transform: scale(0.97); }
 .tabs button:disabled { opacity: 0.55; cursor: not-allowed; }
+.tabs a.tab-link {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 0 var(--space-sm); border-radius: var(--radius-pill);
+  color: var(--color-muted); font-size: var(--text-sm); font-weight: 500; text-decoration: none;
+  transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+}
+.tabs a.tab-link:hover { color: var(--color-ink); background: var(--color-paper-2); }
 .days { padding-block: var(--space-sm); }
 
 /* ---------- the clock strip ---------- */
@@ -790,6 +796,7 @@ button { font: inherit; color: inherit; }
       <button type="button" data-view="base">מדיניות בסיס</button>
       <button type="button" data-view="compare">השוואה</button>
       <button type="button" data-view="summary" id="tabSummary">סיכום 50 שבועות</button>
+      <a class="tab-link" href="../viewer/index.html" lang="en" dir="ltr">Live Simulation</a>
     </nav>
   </header>
 

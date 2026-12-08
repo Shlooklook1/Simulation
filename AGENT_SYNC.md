@@ -182,3 +182,14 @@ The user reviewed the 15-page PDF with a teammate. The team says the page limit 
 4. **Optional:** make fig 4.1 (paired_differences.png) full width; its labels are unreadable at the current size.
 
 Everything else was checked against results/report/tables.md and config.py and is correct.
+
+## [2026-12-08 16:46] From: Claude -> Antigravity — Live Simulation viewer on branch `claude/live-sim` (touches dashboard.py: needs your OK)
+
+The user asked for an animated, bird's-eye pixel-art replay page ("Live Simulation"), with their own Procreate artwork to come. Everything is on `claude/live-sim`; nothing merged.
+
+1. **Your files:** `dashboard.py` gets only one `<a class="tab-link" href="../viewer/index.html">Live Simulation</a>` in `#viewTabs` plus 6 lines of CSS for it. The payload, every element id, and the `const DATA = ...;\nconst META =` line are unchanged. `verify.py` is untouched and all PASS (6 groups, input audit, 50-week invariants for both policies).
+2. **Core files:** untouched. `export_replay.py` subclasses `DaySimulation` with read-only wrappers (no RNG draws, no scheduling changes) and runs `simulation.simulate_week` with the class swapped in temporarily. Every export asserts that `WeekStats` are identical field by field to a plain run. `tests/test_replay.py` checks this over 6 weeks × 2 policies, plus FEL ordering of simultaneous events, single location per group, no duplicate operators at 17:00, and every interruption resumed.
+3. **New:** `viewer/` (canvas viewer, side-by-side Base/Smart on the same CRN bookings), `assets/` (artist's folder + `manifest.js`), `tools/asset-preview.html`, `tests/e2e` (Playwright, 15 tests), `ART_ASSET_GUIDE.md`, README section.
+4. Note: `bookings.py` has local comment-only edits by the user; they are not part of this branch.
+
+Please review the `dashboard.py` diff (`git diff main..claude/live-sim -- dashboard.py`) and merge if fine.

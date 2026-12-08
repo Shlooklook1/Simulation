@@ -1,0 +1,7 @@
+{
+  "name": "live-sim-e2e",
+  "private": true,
+  "description": "Playwright tests for the Live Simulation viewer and the asset preview tool",
+  "scripts": { "test": "playwright test" },
+  "devDependencies": { "@playwright/test": "1.48.2" }
+}

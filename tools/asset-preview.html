@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asset Preview · Live Simulation</title>
+<link rel="stylesheet" href="../viewer/css/viewer.css">
+<style>
+  body { overflow: auto; }
+  .page { min-height: 100dvh; display: grid; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .page > header { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .page > header h1 { margin: 0; font: 600 20px/1.1 var(--font-pixel); }
+  .page > header p { margin: 0; color: var(--ink-2); font-size: 12px; }
+  .controls { padding: 16px 18px; border-right: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; gap: 14px; }
+  .controls h2, .out h2 { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+  .drop {
+    display: grid; place-items: center; text-align: center; gap: 6px; padding: 18px 12px;
+    border: 1px dashed var(--line-strong); border-radius: var(--r); background: var(--sunk); color: var(--ink-2); cursor: pointer;
+    transition: border-color 160ms ease, background-color 160ms ease;
+  }
+  .drop.over { border-color: var(--accent); background: #f6e8e0; }
+  .drop b { color: var(--ink); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .f { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--ink-2); }
+  .f input[type="number"], .f select { width: 100%; min-width: 0; height: 30px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); padding: 0 8px; color: var(--ink); }
+  .f input[type="range"] { accent-color: var(--accent); }
+  .f output { color: var(--ink); font-weight: 600; }
+  .check { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); }
+  .check input { accent-color: var(--accent); }
+  .main { padding: 18px 20px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .views { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; min-width: 0; }
+  .card h2 { margin: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); display: flex; justify-content: space-between; gap: 8px; }
+  .card h2 span { text-transform: none; letter-spacing: 0; font-weight: 500; }
+  canvas.px { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+  .stagebox { background: var(--mat); border-radius: 4px; padding: 12px; display: grid; place-items: center; overflow: auto; }
+  .frames { display: flex; gap: 6px; flex-wrap: wrap; }
+  .frames figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; color: var(--ink-3); cursor: pointer; }
+  .frames figure.on canvas { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .frames canvas { background: repeating-conic-gradient(#e7dfd2 0% 25%, #f6f1e8 0% 50%) 0 0 / 8px 8px; }
+  .report { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .report li { display: grid; grid-template-columns: 96px 1fr; gap: 8px; font-size: 12.5px; }
+  .report li b { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .report li.error b { color: var(--interrupt); }
+  .report li.warn b { color: var(--prep); }
+  .report li.ok b { color: var(--ready); }
+  pre.snippet { margin: 0; padding: 10px 12px; background: var(--sunk); border: 1px solid var(--line); border-radius: var(--r); font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; }
+  .out { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+  .transport-mini { display: flex; gap: 6px; align-items: center; }
+  .empty-note { color: var(--ink-2); margin: 0; }
+  @media (max-width: 900px) { .page { grid-template-columns: 1fr; } .views, .out { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 16 16"><path d="M4 2h2v12H4zM6 3h2v10H6zM8 4h2v8H8zM10 5h2v6h-2zM12 7h1v2h-1z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></symbol>
+  <symbol id="i-next" viewBox="0 0 16 16"><path d="M2 3h2v10H2zM4 4h2v8H4zM6 5h2v6H6zM8 7h1v2H8zM11 2h3v12h-3z"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 16 16"><path d="M12 3h2v10h-2zM10 4h2v8h-2zM8 5h2v6H8zM7 7h1v2H7zM2 2h3v12H2z"/></symbol>
+</svg>
+<div class="page">
+  <header>
+    <h1>Asset Preview</h1>
+    <p>Check a sprite strip at game scale before it goes into assets/. Nothing here touches the simulation or your files.</p>
+  </header>
+
+  <aside class="controls">
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept="image/png" hidden>
+      <span><b>Choose a PNG</b> or drop it here</span>
+      <span id="fileName">A strip of frames, left to right</span>
+    </label>
+    <label class="drop" id="dropTile" style="padding:10px">
+      <input type="file" id="tileFile" accept="image/png" hidden>
+      <span>Optional floor tile (16 × 16 or larger)</span>
+    </label>
+
+    <div>
+      <h2>Kind</h2>
+      <div class="seg small" id="kindSeg" role="radiogroup" aria-label="Asset kind">
+        <button type="button" role="radio" data-kind="character" aria-checked="true">Character</button>
+        <button type="button" role="radio" data-kind="indicator">Indicator</button>
+        <button type="button" role="radio" data-kind="effect">Effect</button>
+      </div>
+    </div>
+    <label class="f">Animation state
+      <select id="state"></select>
+    </label>
+    <div class="row">
+      <label class="f">Frame width <input type="number" id="fw" min="1" max="512" value="32"></label>
+      <label class="f">Frame height <input type="number" id="fh" min="1" max="512" value="32"></label>
+    </div>
+    <div class="row">
+      <label class="f">Row in sheet <input type="number" id="row" min="0" value="0"></label>
+      <label class="f">Frames <input type="number" id="frames" min="1" value="1" readonly></label>
+    </div>
+    <label class="f">Speed <span><output id="fpsOut">8</output> fps</span>
+      <input type="range" id="fps" min="1" max="24" value="8">
+    </label>
+    <div class="row">
+      <label class="f">Anchor x <input type="number" id="ax" value="16"></label>
+      <label class="f">Anchor y <input type="number" id="ay" value="31"></label>
+    </div>
+    <label class="f">Game scale <span><output id="scaleOut">3</output>×</span>
+      <input type="range" id="scale" min="1" max="8" value="3">
+    </label>
+    <label class="check"><input type="checkbox" id="flip"> Mirror (preview a flipped walk)</label>
+    <label class="check"><input type="checkbox" id="guide" checked> Show anchor and frame box</label>
+    <label class="check"><input type="checkbox" id="ref" checked> Show placeholder for size</label>
+  </aside>
+
+  <main class="main">
+    <div class="views">
+      <section class="card">
+        <h2>Animation <span id="frameInfo">–</span></h2>
+        <div class="stagebox"><canvas class="px" id="anim" width="64" height="64"></canvas></div>
+        <div class="transport-mini" style="margin-top:8px">
+          <button type="button" class="btn icon" id="prev" title="Previous frame"><svg><use href="#i-prev"/></svg><span class="sr">Previous frame</span></button>
+          <button type="button" class="btn icon primary" id="play" title="Play / pause"><svg><use href="#i-pause"/></svg><span class="sr">Pause</span></button>
+          <button type="button" class="btn icon" id="next" title="Next frame"><svg><use href="#i-next"/></svg><span class="sr">Next frame</span></button>
+        </div>
+      </section>
+      <section class="card">
+        <h2>On the floor <span>16 px tiles, same scale as the viewer</span></h2>
+        <div class="stagebox"><canvas class="px" id="walk" width="224" height="64"></canvas></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Frames <span>bounding box (blue), feet line (red), anchor (cross)</span></h2>
+      <div class="frames" id="framesBox"><p class="empty-note">Load a PNG to see its frames.</p></div>
+    </section>
+
+    <div class="out">
+      <section class="card">
+        <h2>Checks</h2>
+        <ul class="report" id="report"><li class="ok"><b>Ready</b><span>Load a PNG to check it.</span></li></ul>
+      </section>
+      <section class="card">
+        <h2>For assets/manifest.js <button type="button" class="btn small" id="copy">Copy</button></h2>
+        <pre class="snippet" id="snippet">// settings appear here</pre>
+      </section>
+    </div>
+  </main>
+</div>
+<script src="../assets/manifest.js"></script>
+<script src="../viewer/js/core.js"></script>
+<script src="../viewer/js/assets.js"></script>
+<script src="asset-preview.js"></script>
+</body>
+</html>
