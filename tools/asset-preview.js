@@ -13,14 +13,19 @@
 (function () {
   "use strict";
   const M = window.ASSET_MANIFEST || {};
+  const LAYOUT = window.FLOOR_LAYOUT || { world: { tile: 16 } };
   const P = window.LS && window.LS.placeholder;
+  const T = LAYOUT.world.tile, u = T / 16;            // floor tile, and its ratio to 16 px
+  const n = (v) => Math.round(v * u);
+  const FIG = LAYOUT.figure || { width: 14, height: 24 };
+  if (P) P.configure(LAYOUT, M);
   const $ = (id) => document.getElementById(id);
   const dpr = () => window.devicePixelRatio || 1;
 
   const KINDS = {
     character: () => ({
-      frame: (M.character && M.character.frame) || [32, 32],
-      anchor: (M.character && M.character.anchor) || [16, 31],
+      frame: (M.character && M.character.frame) || [32, 40],
+      anchor: (M.character && M.character.anchor) || [16, 39],
       names: Object.keys((M.character && M.character.states) || { idle: {} }),
       fps: (n) => ((M.character && M.character.states[n]) || {}).fps || 6,
       folder: "characters/<operators|visitors>/<variant>",
@@ -43,7 +48,7 @@
 
   const S = {
     kind: "character", img: null, fileName: "", tile: null,
-    fw: 32, fh: 32, row: 0, frames: 1, fps: 8, ax: 16, ay: 31, scale: 3,
+    fw: 32, fh: 40, row: 0, frames: 1, fps: 8, ax: 16, ay: 39, scale: 2,
     flip: false, guide: true, ref: true, playing: true, frame: 0, analysis: null, startedAt: performance.now(),
   };
 
@@ -169,7 +174,8 @@
         if (Math.abs(cMed - S.ax) > 1.5)
           out.push(["warn", "Anchor x", `The body is centred at x ${cMed} but the anchor is at x ${S.ax}. Suggested anchor x: ${Math.round(cMed)}.`, () => { S.ax = Math.round(cMed); syncInputs(); analyse(); }]);
         const hMed = median(full.map(([fr]) => fr.maxY - fr.minY + 1));
-        out.push(["ok", "Size", `The figure is about ${hMed} px tall (the placeholder people are 24 px; the doorways are 20 px wide).`]);
+        const wMed = median(full.map(([fr]) => fr.maxX - fr.minX + 1));
+        out.push(["ok", "Size", `The figure is about ${wMed} × ${hMed} px. layout.js expects people of ${FIG.width} × ${FIG.height} (figure); doorways are ${n(20)} px wide.${Math.abs(hMed - FIG.height) > 3 ? " If all your people are this size, set figure in viewer/config/layout.js to match, so badges and icons sit just above their heads." : ""}`]);
       }
       const edged = full.filter(([fr]) => fr.edge).map(([, i]) => i + 1);
       if (edged.length && S.kind !== "effect")
@@ -226,9 +232,9 @@
       for (let y = 0; y < h; y += th) for (let x = 0; x < w; x += tw) ctx.drawImage(S.tile, x * k, y * k, tw * k, th * k);
       return;
     }
-    for (let y = 0; y < h; y += 16) for (let x = 0; x < w; x += 16) {
-      ctx.fillStyle = ((x + y) / 16) % 2 ? "#e4d5c0" : "#e9dcc6";
-      ctx.fillRect(x * k, y * k, 16 * k, 16 * k);
+    for (let y = 0; y < h; y += T) for (let x = 0; x < w; x += T) {
+      ctx.fillStyle = ((x + y) / T) % 2 ? "#e4d5c0" : "#e9dcc6";
+      ctx.fillRect(x * k, y * k, T * k, T * k);
     }
   }
 
@@ -262,31 +268,31 @@
     const c = $("walk"), k = S.scale;
     const state = $("state").value;
     const vertical = /walk_(up|down)/.test(state);
-    const W = vertical ? 96 : 224, H = vertical ? 128 : 64;
+    const W = n(vertical ? 96 : 224), H = n(vertical ? 128 : 64);
     if (c.width !== W * k || c.height !== H * k) { c.width = W * k; c.height = H * k; c.style.width = `${(W * k) / dpr()}px`; c.style.height = `${(H * k) / dpr()}px`; }
     const ctx = c.getContext("2d");
     ctx.imageSmoothingEnabled = false;
     tileFloor(ctx, W, H, k);
     // a wall strip so the scale of a doorway reads
     ctx.fillStyle = "#3a302a";
-    if (!vertical) { ctx.fillRect(0, 0, W * k, 6 * k); ctx.fillStyle = "#e9dcc6"; ctx.fillRect(100 * k, 0, 20 * k, 6 * k); }
-    else { ctx.fillRect(0, 0, 6 * k, H * k); }
+    if (!vertical) { ctx.fillRect(0, 0, W * k, n(6) * k); ctx.fillStyle = "#e9dcc6"; ctx.fillRect(n(100) * k, 0, n(20) * k, n(6) * k); }
+    else { ctx.fillRect(0, 0, n(6) * k, H * k); }
     const moving = /^walk_/.test(state) && S.kind === "character";
-    const speed = 40;                                   // px per second, for the preview only
+    const speed = n(40);                                // px per second, for the preview only
     const t = (now - S.startedAt) / 1000;
     let x, y;
-    if (!moving) { x = W / 2 + (S.ref ? 14 : 0); y = H / 2 + 14; }
+    if (!moving) { x = W / 2 + (S.ref ? n(14) : 0); y = H / 2 + n(14); }
     else if (vertical) {
       const span = H + S.fh, d = (t * speed) % span;
-      x = W / 2 + (S.ref ? 14 : 0); y = state === "walk_down" ? d : H + S.fh - d;
+      x = W / 2 + (S.ref ? n(14) : 0); y = state === "walk_down" ? d : H + S.fh - d;
     } else {
       const span = W + S.fw, d = (t * speed) % span;
       const goingLeft = state === "walk_left" ? !S.flip : S.flip;
-      x = goingLeft ? W + S.fw / 2 - d : d - S.fw / 2; y = H / 2 + 16;
+      x = goingLeft ? W + S.fw / 2 - d : d - S.fw / 2; y = H / 2 + n(16);
     }
     const items = [];
     if (S.ref && P && S.kind === "character") {
-      const rx = moving ? 16 : W / 2 - 14, ry = moving && !vertical ? H / 2 - 4 : H / 2 + 14;
+      const rx = moving ? n(16) : W / 2 - n(14), ry = moving && !vertical ? H / 2 - n(4) : H / 2 + n(14);
       items.push([ry, () => {
         ctx.save(); ctx.scale(k, k);
         P.character(ctx, rx, ry, "op", 0, "idle", "down", Math.floor(t * 3));
@@ -398,6 +404,8 @@
     setTimeout(() => ($("copy").textContent = "Copy"), 1400);
   };
 
+  $("tileNote").textContent = `Optional floor tile (${T} × ${T} or larger)`;
+  $("floorNote").textContent = `${T} px tiles, ${FIG.width} × ${FIG.height} placeholder person, same scale as the viewer`;
   setKind("character");
   syncPlay();
   requestAnimationFrame(loop);

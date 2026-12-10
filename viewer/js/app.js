@@ -1,11 +1,13 @@
 /*
  * Live Simulation: app (DOM, playback clock, inspector, event log, side-by-side mode).
  *
- * One shared clock t drives every visible replay. In side-by-side mode the Base and Smart
- * runs of the same day (same bookings, same groups: common random numbers) are drawn at
- * the same t, so their differences are directly visible.
+ * One shared clock t drives every visible replay. In compare mode the Base and Smart runs
+ * of the same day (same bookings, same groups: common random numbers) are drawn at the
+ * same t, either side by side or, when two worlds would be too small to read (laptops),
+ * one at a time with a Base | Smart switch and both KPI rows always visible.
  *
  * URL parameters: ?mode=base|smart|compare &day=0..6 &t=<minutes from 10:00>
+ *                 &view=split|switch (compare layout; default: chosen from the window size)
  *                 &speed=<sim min per s> &labels=all|selected|none &layout=1 &still=1
  */
 (function () {
@@ -19,6 +21,10 @@
   const SPEEDS = [0.5, 1, 2, 5, 10, 20];
   const DAY_FULL = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /* Auto layout of compare mode: side by side only when each world still gets this many
+     CSS px per world px AND is drawn pixel-crisp (a whole-number scale, not shrunk). Below
+     that labels switch off and pixel art blurs, so the Switch view is used instead. */
+  const SPLIT_MIN_SCALE = 0.9;
 
   const params = new URLSearchParams(location.search);
   const S = {
@@ -32,10 +38,12 @@
     debug: params.get("layout") === "1",
     labels: params.get("labels") || "all",
     still: params.get("still") === "1",
-    side: window.innerWidth > 1100,
+    side: window.innerWidth > 1100,   // details panel docked (single policy / switch view)
+    drawer: false,                    // details panel open as a drawer (side-by-side view)
+    cview: ["split", "switch"].includes(params.get("view")) ? params.get("view") : "auto",
+    view: null,                       // compare layout in use: "split" | "switch" | null
   };
-  if (S.mode === "compare") S.side = false;   // in side-by-side the details panel is a drawer
-  const stages = {};          // policy -> {replay, viewer, el, kpiEl, box}
+  const stages = {};          // policy -> {replay, viewer, el, kpiEl, box, off}
   let assets = null;
 
   // ---------------------------------------------------------------- boot
@@ -80,10 +88,12 @@
     $("btnPrev").onclick = () => step(-1);
     $("btnRestart").onclick = restart;
     $("btnLayout").onclick = () => { S.debug = !S.debug; syncControls(); };
-    $("btnSide").onclick = () => { S.side = !S.side; syncControls(); fit(); };
+    $("btnSide").onclick = togglePanel;
+    $("btnSplit").onclick = toggleSplit;
     $("labelsSel").value = S.labels;
     $("labelsSel").onchange = (e) => { S.labels = e.target.value; Object.values(stages).forEach((s) => (s.viewer.opts.labels = S.labels)); };
     $("btnReload").onclick = reloadArt;
+    $("btnTemplate").onclick = downloadTemplate;
     const scrub = $("scrub");
     scrub.addEventListener("input", () => { S.playing = false; seek(parseFloat(scrub.value)); syncControls(); });
     document.addEventListener("keydown", onKey);
@@ -93,8 +103,27 @@
 
   function setMode(mode) {
     S.mode = mode;
-    if (mode === "compare") S.side = false;
+    S.drawer = false;
     setDay(S.day, true);
+  }
+
+  function panelOpen() { return S.view === "split" ? S.drawer : S.side; }
+  function togglePanel() {
+    if (S.view === "split") S.drawer = !S.drawer; else S.side = !S.side;
+    syncControls(); fit();
+  }
+  function toggleSplit() {
+    if (S.mode !== "compare") return;
+    S.cview = S.view === "split" ? "switch" : "split";
+    fit(); syncControls(); renderUI(true);
+  }
+  /** Compare / switch view: which policy is in focus (picture, log, inspector). */
+  function showPolicy(pol) {
+    if (!stages[pol]) return;
+    S.focus = pol;
+    buildLogTabs();
+    fit();
+    renderUI(true);
   }
 
   function setDay(day, keepTime = false) {
@@ -109,7 +138,8 @@
       const el = document.createElement("section");
       el.className = "stage";
       el.dataset.policy = pol;
-      el.innerHTML = `<div class="stage-head"><h2>${POLICY_LABEL[pol]}</h2><div class="kpis"></div></div><div class="canvas-box"><canvas></canvas></div>`;
+      el.innerHTML = `<div class="stage-head"><h2><button type="button" class="pol" role="radio" title="Show the ${POLICY_LABEL[pol].toLowerCase()} (T switches)">${POLICY_LABEL[pol]}</button></h2><div class="kpis"></div></div><div class="canvas-box"><canvas></canvas></div>`;
+      el.querySelector(".pol").onclick = () => showPolicy(pol);
       host.appendChild(el);
       const canvas = el.querySelector("canvas");
       const viewer = new LS.Viewer(canvas, LAYOUT, assets, {
@@ -134,23 +164,51 @@
     syncControls();
     fit();
     renderUI(true);
-    history.replaceState(null, "", `?mode=${S.mode}&day=${S.day}`);
+    history.replaceState(null, "", `?mode=${S.mode}&day=${S.day}${S.mode === "compare" && S.cview !== "auto" ? "&view=" + S.cview : ""}`);
+  }
+
+  /** CSS px per world px the viewer will really use for a box of this size. */
+  function usableScale(cssW, cssH) {
+    const dpr = window.devicePixelRatio || 1;
+    const f = Math.min(cssW / LAYOUT.world.width, cssH / LAYOUT.world.height) * dpr;
+    return { scale: (f >= 1 ? Math.floor(f) : f) / dpr, crisp: f >= 1 };
+  }
+
+  /** Best side-by-side arrangement for the window: row or column, and its scale. The
+      details panel is a drawer in that view, so the full width counts. */
+  function measureSplit() {
+    const aw = $("app").clientWidth, hh = $("stages").clientHeight;
+    const head = 64, gap = 14, pad = 28;
+    const row = usableScale((aw - pad - gap) / 2, hh - pad - head);
+    const col = usableScale(aw - pad, (hh - pad - gap) / 2 - head);
+    const best = col.scale > row.scale ? Object.assign(col, { dir: "column" }) : Object.assign(row, { dir: "row" });
+    best.readable = best.crisp && best.scale >= SPLIT_MIN_SCALE;
+    return best;
   }
 
   function fit() {
-    const host = $("stages"), list = Object.values(stages);
-    if (list.length > 1) {
-      // side by side or stacked: whichever gives the larger whole-number scale
-      const b = host.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-      const head = 64, gap = 14, pad = 28, W = LAYOUT.world.width, H = LAYOUT.world.height;
-      const kRow = Math.min(((b.width - pad - gap) / 2) * dpr / W, (b.height - pad - head) * dpr / H);
-      const kCol = Math.min((b.width - pad) * dpr / W, ((b.height - pad - gap) / 2 - head) * dpr / H);
-      host.style.flexDirection = Math.floor(kCol) > Math.floor(kRow) ? "column" : "row";
-    } else host.style.flexDirection = "";
-    for (const s of list) {
+    const host = $("stages"), app = $("app");
+    let view = null, dir = "";
+    if (S.mode === "compare") {
+      const m = measureSplit();
+      view = S.cview === "auto" ? (m.readable ? "split" : "switch") : S.cview;
+      if (view === "split") dir = m.dir;
+    }
+    S.view = view;
+    app.dataset.cview = view || "none";
+    app.dataset.side = panelOpen() ? "open" : "closed";
+    host.style.flexDirection = dir;
+    for (const [pol, s] of Object.entries(stages)) {
+      s.off = view === "switch" && pol !== S.focus;
+      s.el.classList.toggle("off", s.off);
+      s.el.querySelector(".pol").setAttribute("aria-checked", String(view === "switch" ? !s.off : pol === S.focus));
+    }
+    for (const s of Object.values(stages)) {
+      if (s.off) continue;
       const b = s.box.getBoundingClientRect();
       s.viewer.resize(b.width, b.height);
     }
+    syncControls();
     drawMarks();
   }
 
@@ -163,14 +221,14 @@
       if (S.t >= S.tEnd) { S.t = S.tEnd; S.playing = false; syncControls(); }
     }
     lastNow = now;
-    for (const s of Object.values(stages)) s.viewer.render(S.t, now);
+    for (const s of Object.values(stages)) if (!s.off) s.viewer.render(S.t, now);
     if (now - lastUI > 90) { renderUI(false); lastUI = now; }
     requestAnimationFrame(loop);
   }
 
   function seek(t) {
     S.t = U.clamp(t, S.tStart, S.tEnd);
-    for (const s of Object.values(stages)) s.viewer.render(S.t);
+    for (const s of Object.values(stages)) if (!s.off) s.viewer.render(S.t);
     renderUI(true);
   }
 
@@ -197,14 +255,16 @@
     else if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
     else if (e.key === "Home") { e.preventDefault(); restart(); }
     else if (e.key === "l" || e.key === "L") { S.debug = !S.debug; syncControls(); }
-    else if (e.key === "d" || e.key === "D") { S.side = !S.side; syncControls(); fit(); }
+    else if (e.key === "d" || e.key === "D") togglePanel();
+    else if ((e.key === "t" || e.key === "T") && S.mode === "compare") showPolicy(S.focus === "base" ? "smart" : "base");
+    else if ((e.key === "v" || e.key === "V") && S.mode === "compare") toggleSplit();
     else if (e.key === "Escape") { S.selection = null; applySelection(); }
   }
 
   function syncControls() {
     const app = $("app");
     app.dataset.mode = S.mode === "compare" ? "compare" : "single";
-    app.dataset.side = S.side ? "open" : "closed";
+    app.dataset.side = panelOpen() ? "open" : "closed";
     app.dataset.debug = S.debug ? "on" : "off";
     $("modeSeg").querySelectorAll("button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.mode === S.mode)));
     $("daySeg").querySelectorAll("button").forEach((b) => b.setAttribute("aria-checked", String(+b.dataset.day === S.day)));
@@ -214,7 +274,11 @@
     play.querySelector(".sr").textContent = S.playing ? "Pause" : "Play";
     play.setAttribute("aria-pressed", "false");
     $("btnLayout").setAttribute("aria-pressed", String(S.debug));
-    $("btnSide").setAttribute("aria-pressed", String(S.side));
+    $("btnSide").setAttribute("aria-pressed", String(panelOpen()));
+    const split = $("btnSplit");
+    split.hidden = S.mode !== "compare";
+    split.setAttribute("aria-pressed", String(S.view === "split"));
+    split.title = S.view === "split" ? "Switch view: one policy at a time, full size (V)" : "Side by side (V)";
     for (const s of Object.values(stages)) s.viewer.opts.debug = S.debug;
   }
 
@@ -321,7 +385,7 @@
       const b = document.createElement("button");
       b.type = "button"; b.setAttribute("role", "radio"); b.textContent = p === "base" ? "Base" : "Smart";
       b.setAttribute("aria-checked", String(p === S.focus));
-      b.onclick = () => { S.focus = p; buildLogTabs(); renderUI(true); };
+      b.onclick = () => showPolicy(p);
       seg.appendChild(b);
     }
   }
@@ -362,7 +426,7 @@
     const hit = s.viewer.hit(s.viewer.toWorld(ev));
     S.focus = pol;
     S.selection = hit;
-    if (hit && !S.side) { S.side = true; syncControls(); fit(); }
+    if (hit && !panelOpen()) togglePanel();
     buildLogTabs();
     applySelection();
     renderUI(true);
@@ -512,6 +576,20 @@
     $("assetSummary").innerHTML = html;
   }
 
+  /** Save the layout as a PNG to trace over (a guide for the artist, never put in assets/). */
+  function downloadTemplate() {
+    const c = LS.placeholder.layoutTemplate(LAYOUT);
+    c.toBlob((blob) => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `floorplan-template-${LAYOUT.world.width}x${LAYOUT.world.height}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }, "image/png");
+  }
+
   async function reloadArt() {
     const btn = $("btnReload");
     btn.disabled = true;
@@ -524,7 +602,10 @@
   // ---------------------------------------------------------------- test hooks
   LS.app = {
     ready,
-    get state() { return { t: S.t, playing: S.playing, speed: S.speed, mode: S.mode, day: S.day, tStart: S.tStart, tEnd: S.tEnd }; },
+    get state() { return { t: S.t, playing: S.playing, speed: S.speed, mode: S.mode, day: S.day, tStart: S.tStart, tEnd: S.tEnd, view: S.view, focus: S.focus }; },
+    setView: (v) => { S.cview = v; fit(); renderUI(true); },
+    showPolicy,
+    canvasSize: (pol) => { const r = stages[pol].viewer.canvas.getBoundingClientRect(); return { w: r.width, h: r.height, shown: !stages[pol].off }; },
     seek: (t) => { S.playing = false; seek(t); syncControls(); },
     play: () => { if (!S.playing) togglePlay(); },
     pause: () => { if (S.playing) togglePlay(); },

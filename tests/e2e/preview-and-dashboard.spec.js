@@ -7,17 +7,17 @@ const PREVIEW = "file://" + path.join(ROOT, "tools", "asset-preview.html");
 const DASHBOARD = "file://" + path.join(ROOT, "results", "dashboard.html");
 
 /** Draw a test strip in the browser and return it as a PNG buffer. */
-async function makeStrip(page, { width, frames, liftFrame = -1, soft = false, feet = 31 }) {
+async function makeStrip(page, { width, frames, liftFrame = -1, soft = false, feet = 39 }) {
   const b64 = await page.evaluate(({ width, frames, liftFrame, soft, feet }) => {
     const c = document.createElement("canvas");
-    c.width = width; c.height = 32;
+    c.width = width; c.height = 40;
     const x = c.getContext("2d");
     for (let f = 0; f < frames; f++) {
       const lift = f === liftFrame ? 3 : 0, x0 = f * 32;
-      x.fillStyle = "#2b231e"; x.fillRect(x0 + 10, feet - 24 - lift, 12, 25);
-      x.fillStyle = "#5f87a2"; x.fillRect(x0 + 11, 15 - lift, 10, 10);
+      x.fillStyle = "#2b231e"; x.fillRect(x0 + 4, feet - 36 - lift, 25, 37);     // a 25 x 37 person
+      x.fillStyle = "#5f87a2"; x.fillRect(x0 + 6, feet - 22 - lift, 21, 12);
     }
-    if (soft) { x.fillStyle = "rgba(95,135,162,0.5)"; x.fillRect(4, 20, 1, 1); }
+    if (soft) { x.fillStyle = "rgba(95,135,162,0.5)"; x.fillRect(1, 20, 1, 1); }
     return c.toDataURL("image/png").split(",")[1];
   }, { width, frames, liftFrame, soft, feet });
   return Buffer.from(b64, "base64");
@@ -33,22 +33,24 @@ test("asset preview accepts a clean strip", async ({ page }) => {
   expect(await page.locator("#state").inputValue()).toBe("walk_down");
   expect(await page.locator("#frames").inputValue()).toBe("4");
   await expect(page.locator("#framesBox figure")).toHaveCount(4);
+  expect([await page.locator("#fw").inputValue(), await page.locator("#fh").inputValue()]).toEqual(["32", "40"]);
+  expect(await page.evaluate(() => AP.checks().find((c) => c.check === "Size").text)).toContain("25 × 37");
   expect(errors).toEqual([]);
 });
 
 test("asset preview flags width, feet, anchor and soft edges, and applies suggestions", async ({ page }) => {
   await page.goto(PREVIEW);
-  const buf = await makeStrip(page, { width: 133, frames: 4, liftFrame: 2, soft: true, feet: 29 });
+  const buf = await makeStrip(page, { width: 133, frames: 4, liftFrame: 2, soft: true, feet: 37 });
   await page.setInputFiles("#file", { name: "idle.png", mimeType: "image/png", buffer: buf });
   const checks = await page.evaluate(() => AP.checks());
   const by = (name) => checks.find((c) => c.check === name);
   expect(by("Width").level).toBe("error");
   expect(by("Feet").level).toBe("warn");
   expect(by("Soft pixels").level).toBe("warn");
-  expect(by("Anchor y").text).toContain("Suggested anchor y: 29");
+  expect(by("Anchor y").text).toContain("Suggested anchor y: 37");
   await page.locator('#report li[data-check="Anchor y"] button').click();
-  await expect(page.locator("#ay")).toHaveValue("29");
-  await expect(page.locator("#snippet")).toContainText("anchor: [16, 29]");
+  await expect(page.locator("#ay")).toHaveValue("37");
+  await expect(page.locator("#snippet")).toContainText("anchor: [16, 37]");
   // speed and scale controls
   await page.locator("#fps").fill("12");
   await expect(page.locator("#snippet")).toContainText("fps: 12");

@@ -73,9 +73,9 @@ button, select, input { font: inherit; color: inherit; }
   border-bottom: 1px solid var(--line);
   background: var(--panel);
 }
-.brand { margin-right: auto; min-width: 0; }
+.brand { margin-right: auto; flex: 1 1 0; min-width: 150px; }
 .brand h1 { margin: 0; font: 600 20px/1.1 var(--font-pixel); letter-spacing: 0.01em; }
-.brand p { margin: 2px 0 0; color: var(--ink-2); font-size: 12px; }
+.brand p { margin: 2px 0 0; color: var(--ink-2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tools { display: flex; align-items: center; gap: 8px; }
 
 /* ------------------------------------------------------------------ controls */
@@ -225,13 +225,53 @@ button, select, input { font: inherit; color: inherit; }
 .speed .unit { font-size: 12px; }
 
 /* ------------------------------------------------------------------ compare */
+.stage-head h2 .pol {
+  font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer;
+}
+
 /* side by side needs the full width: the details panel becomes a drawer */
-.app[data-mode="compare"] { grid-template-columns: minmax(0, 1fr) 0; }
-.app[data-mode="compare"] .side { display: none; }
-.app[data-mode="compare"][data-side="open"] .side {
+.app[data-cview="split"] { grid-template-columns: minmax(0, 1fr) 0; }
+.app[data-cview="split"] .side { display: none; }
+.app[data-cview="split"][data-side="open"] .side {
   display: flex; position: fixed; right: 0; top: 0; bottom: 0; width: 340px; z-index: 5;
   box-shadow: -12px 0 30px rgba(43,35,30,0.18);
 }
+
+/* switch view: one full-size world, a Base | Smart switch, both KPI rows in aligned
+   columns (the heads and KPI items join one grid via display: contents) */
+.app[data-cview="switch"] .stages {
+  display: grid; align-content: stretch;
+  grid-template-columns: max-content repeat(7, max-content) minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  column-gap: 18px; row-gap: 4px;
+}
+.app[data-cview="switch"] .stage,
+.app[data-cview="switch"] .stage-head,
+.app[data-cview="switch"] .kpis { display: contents; }
+.app[data-cview="switch"] .stage[data-policy="base"] :is(h2, .kpis > span) { grid-row: 1; }
+.app[data-cview="switch"] .stage[data-policy="smart"] :is(h2, .kpis > span) { grid-row: 2; }
+.app[data-cview="switch"] .stage-head h2 { grid-column: 1; align-self: center; }
+.app[data-cview="switch"] .kpis > span { align-self: center; white-space: nowrap; }
+.app[data-cview="switch"] .canvas-box { grid-row: 3; grid-column: 1 / -1; margin-top: 8px; }
+.app[data-cview="switch"] .stage.off .canvas-box { display: none; }
+.app[data-cview="switch"] .stage.off .kpis > span:not(.better):not(.worse) { color: #a5978a; }
+.app[data-cview="switch"] .stage.off .kpis b { color: #d9cdbc; }
+
+.stage-head h2 .pol { display: inline-flex; align-items: center; gap: 8px; }
+.app[data-cview="switch"] .stage-head h2 .pol {
+  padding: 4px 10px 4px 8px; border-radius: 4px; color: #b9ab98;
+  transition: background-color 160ms ease, color 160ms ease, transform 160ms var(--ease-out);
+}
+.app[data-cview="switch"] .stage-head h2 .pol::before {
+  content: ""; width: 8px; height: 8px; border: 2px solid currentColor; border-radius: 1px; flex: none;
+}
+.app[data-cview="switch"] .stage-head h2 .pol[aria-checked="true"] { background: #fbf3e6; color: var(--ink); }
+.app[data-cview="switch"] .stage-head h2 .pol[aria-checked="true"]::before { background: var(--accent); border-color: var(--accent); }
+.app[data-cview="switch"] .stage-head h2 .pol:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+  .app[data-cview="switch"] .stage-head h2 .pol[aria-checked="false"]:hover { color: #fbf3e6; background: rgba(255,255,255,0.06); }
+}
+.assets + .tpl { margin-top: 10px; }
 
 @media (max-width: 1100px) {
   .app { grid-template-columns: minmax(0, 1fr) 0; }

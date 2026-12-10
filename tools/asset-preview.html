@@ -72,7 +72,7 @@
     </label>
     <label class="drop" id="dropTile" style="padding:10px">
       <input type="file" id="tileFile" accept="image/png" hidden>
-      <span>Optional floor tile (16 × 16 or larger)</span>
+      <span id="tileNote">Optional floor tile (24 × 24 or larger)</span>
     </label>
 
     <div>
@@ -88,7 +88,7 @@
     </label>
     <div class="row">
       <label class="f">Frame width <input type="number" id="fw" min="1" max="512" value="32"></label>
-      <label class="f">Frame height <input type="number" id="fh" min="1" max="512" value="32"></label>
+      <label class="f">Frame height <input type="number" id="fh" min="1" max="512" value="40"></label>
     </div>
     <div class="row">
       <label class="f">Row in sheet <input type="number" id="row" min="0" value="0"></label>
@@ -99,10 +99,10 @@
     </label>
     <div class="row">
       <label class="f">Anchor x <input type="number" id="ax" value="16"></label>
-      <label class="f">Anchor y <input type="number" id="ay" value="31"></label>
+      <label class="f">Anchor y <input type="number" id="ay" value="39"></label>
     </div>
-    <label class="f">Game scale <span><output id="scaleOut">3</output>×</span>
-      <input type="range" id="scale" min="1" max="8" value="3">
+    <label class="f">Game scale <span><output id="scaleOut">2</output>×</span>
+      <input type="range" id="scale" min="1" max="8" value="2">
     </label>
     <label class="check"><input type="checkbox" id="flip"> Mirror (preview a flipped walk)</label>
     <label class="check"><input type="checkbox" id="guide" checked> Show anchor and frame box</label>
@@ -121,7 +121,7 @@
         </div>
       </section>
       <section class="card">
-        <h2>On the floor <span>16 px tiles, same scale as the viewer</span></h2>
+        <h2>On the floor <span id="floorNote">24 px tiles, same scale as the viewer</span></h2>
         <div class="stagebox"><canvas class="px" id="walk" width="224" height="64"></canvas></div>
       </section>
     </div>
@@ -143,6 +143,7 @@
     </div>
   </main>
 </div>
+<script src="../viewer/config/layout.js"></script>
 <script src="../assets/manifest.js"></script>
 <script src="../viewer/js/core.js"></script>
 <script src="../viewer/js/assets.js"></script>

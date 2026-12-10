@@ -32,6 +32,7 @@
       this.report = [];             // {path, ok, note}
       this.token = 0;
       this.variants = { operators: [], visitors: [] };
+      LS.placeholder.configure(layout, manifest);
     }
 
     url(path) {
@@ -90,12 +91,26 @@
       return this;
     }
 
-    /** Flag strips whose width is not a whole number of frames. */
+    /** Flag strips whose width is not a whole number of frames, and floor-plan layers or
+        room overlays whose size does not match the layout. */
     checkStrips() {
       const ch = (this.m.character || {}).frame || [32, 32];
+      const L = this.layout || {}, layers = L.layers || {};
+      const W = L.world && L.world.width, H = L.world && L.world.height;
       for (const r of this.report) {
         if (!r.ok) continue;
         const img = this.images.get(r.path);
+        if (W && Object.values(layers).includes(r.path) && (img.naturalWidth !== W || img.naturalHeight !== H)) {
+          r.note = `${img.naturalWidth}x${img.naturalHeight}, expected ${W}x${H} (the world size in layout.js)` +
+                   (img.naturalWidth === W * 2 && img.naturalHeight === H * 2 ? ": exported at 2x? It is shrunk to fit for now" : ": it is stretched to fit for now");
+          continue;
+        }
+        if (this.m.rooms && r.path.startsWith(this.m.rooms.folder + "/")) {
+          const room = (L.rooms || {})[r.path.split("/")[1]];
+          if (room && (img.naturalWidth !== room.rect[2] || img.naturalHeight !== room.rect[3]))
+            r.note = `${img.naturalWidth}x${img.naturalHeight}, expected ${room.rect[2]}x${room.rect[3]} (the room's rect in layout.js)`;
+          continue;
+        }
         let fw = null, fh = null;
         if (r.path.startsWith((this.m.operators || {}).folder) || r.path.startsWith((this.m.visitors || {}).folder)) [fw, fh] = ch;
         else if (this.m.indicators && r.path.startsWith(this.m.indicators.folder)) [fw, fh] = this.m.indicators.frame;
@@ -195,9 +210,27 @@
     state: { ready: "#6f9a63", occupied: "#5a7ea0", needs_prep: "#c89a3c", preparing: "#c89a3c", prep_interrupted: "#b5523b" },
   };
 
+  /*
+   * Sizes. The placeholders follow the configured sizes, so they stand in for art at the
+   * scale you draw it: u = tile / 16 for the plan, the figure height for people, the
+   * indicator frame for icons. Call configure() once with the layout and manifest.
+   */
+  const SZ = { u: 1, fig: 24, figW: 14, ind: 16, eff: 32 };
+  P.configure = function (layout, manifest) {
+    const m = manifest || {};
+    SZ.u = ((layout && layout.world && layout.world.tile) || 16) / 16;
+    SZ.fig = (layout && layout.figure && layout.figure.height) || 24;
+    SZ.figW = (layout && layout.figure && layout.figure.width) || 14;
+    SZ.ind = ((m.indicators && m.indicators.frame) || [16, 16])[1];
+    SZ.eff = ((m.effects && m.effects.frame) || [32, 32])[1];
+    return SZ;
+  };
+  P.sizes = SZ;
+
   /** Placeholder floor plan generated from layout.js (so it follows your coordinates). */
   P.floorplan = function (ctx, L) {
     const pal = P.palette, W = L.world.width, H = L.world.height, T = L.world.tile;
+    const u = T / 16, n = (v) => Math.max(1, Math.round(v * u));
     ctx.fillStyle = pal.wall;
     ctx.fillRect(0, 0, W, H);
     const floor = (r, c) => { ctx.fillStyle = c; ctx.fillRect(r[0], r[1], r[2], r[3]); };
@@ -211,58 +244,105 @@
       for (let x = r[0] + T; x < r[0] + r[2]; x += T) ctx.fillRect(x, r[1], 1, r[3]);
       for (let y = r[1] + T; y < r[1] + r[3]; y += T) ctx.fillRect(r[0], y, r[2], 1);
     }
-    // walls between areas: draw room outlines 3px, leave door gaps
+    // room walls, with a gap at each door
+    const wt = n(2);
     ctx.fillStyle = pal.wall;
     for (const name in L.rooms) {
       const R = L.rooms[name], [x, y, w, h] = R.rect;
-      ctx.fillRect(x, y, w, 2); ctx.fillRect(x, y + h - 2, w, 2);
-      ctx.fillRect(x, y, 2, h); ctx.fillRect(x + w - 2, y, 2, h);
-      // door gap
+      ctx.fillRect(x, y, w, wt); ctx.fillRect(x, y + h - wt, w, wt);
+      ctx.fillRect(x, y, wt, h); ctx.fillRect(x + w - wt, y, wt, h);
       ctx.fillStyle = pal.floor[name] || "#e4d8c4";
       const [dx, dy] = R.door;
-      ctx.fillRect(dx - 10, dy - 3, 20, 6);
+      ctx.fillRect(dx - n(10), dy - n(3), n(20), n(6));
       ctx.fillStyle = pal.wall;
     }
     // lobby wall with opening
-    const lb = L.lobby.rect, op = L.lobby.opening;
-    ctx.fillRect(lb[0], lb[1] - 1, op[0] - lb[0], 3);
-    ctx.fillRect(op[0] + op[2], lb[1] - 1, lb[0] + lb[2] - op[0] - op[2], 3);
-    ctx.fillRect(lb[0] + lb[2] - 1, lb[1], 3, lb[3]);
+    const lb = L.lobby.rect, op = L.lobby.opening, lw = n(3), lo = Math.floor(lw / 2);
+    ctx.fillRect(lb[0], lb[1] - lo, op[0] - lb[0], lw);
+    ctx.fillRect(op[0] + op[2], lb[1] - lo, lb[0] + lb[2] - op[0] - op[2], lw);
+    ctx.fillRect(lb[0] + lb[2] - lo, lb[1], lw, lb[3]);
     // entrance + staff door gaps
     ctx.fillStyle = pal.lobby;
     const en = L.entrance.door;
-    ctx.fillRect(en[0] - 12, en[1] - 2, 24, 18);
+    ctx.fillRect(en[0] - n(12), en[1] - n(2), n(24), n(18));
     ctx.fillStyle = pal.corridor;
     const sd = L.staffDoor.door;
-    ctx.fillRect(sd[0] - 16, sd[1] - 10, 18, 20);
+    ctx.fillRect(sd[0] - n(16), sd[1] - n(10), n(18), n(20));
     // desk and seats
     const d = L.reception.desk;
     ctx.fillStyle = pal.desk; ctx.fillRect(d[0], d[1], d[2], d[3]);
-    ctx.fillStyle = "#7d5f40"; ctx.fillRect(d[0], d[1] + d[3] - 2, d[2], 2);
+    ctx.fillStyle = "#7d5f40"; ctx.fillRect(d[0], d[1] + d[3] - n(2), d[2], n(2));
     ctx.fillStyle = pal.seat;
-    for (const s of L.waitingArea.seats) ctx.fillRect(s[0] - 14, s[1] - 2, 28, 5);
-  };
-
-  /** Placeholder room state: a quiet tint and a status lamp next to the door. */
-  P.roomState = function (ctx, R, state, t) {
-    const pal = P.palette, [x, y, w, h] = R.rect;
-    const tint = { occupied: "rgba(90,126,160,0.10)", needs_prep: "rgba(200,154,60,0.14)",
-                   preparing: "rgba(200,154,60,0.10)", prep_interrupted: "rgba(181,82,59,0.16)" }[state];
-    if (tint) { ctx.fillStyle = tint; ctx.fillRect(x + 2, y + 2, w - 4, h - 4); }
-    if (state === "preparing") {           // diagonal hatch while being prepared
-      ctx.fillStyle = "rgba(200,154,60,0.18)";
-      for (let k = -h; k < w; k += 8) for (let j = 0; j < h - 4; j += 2) {
-        const px = x + 2 + k + j;
-        if (px > x + 1 && px < x + w - 2) ctx.fillRect(px, y + 2 + j, 1, 2);
-      }
-    }
-    const [dx, dy] = R.door;
-    ctx.fillStyle = pal.outline; ctx.fillRect(dx + 11, dy - 3, 6, 6);
-    ctx.fillStyle = pal.state[state] || pal.state.ready; ctx.fillRect(dx + 12, dy - 2, 4, 4);
+    for (const s of L.waitingArea.seats) ctx.fillRect(s[0] - n(14), s[1] - n(2), n(28), n(5));
   };
 
   /**
-   * Placeholder character, about 12 x 24 px, feet on (x, y).
+   * A tracing template for the artist: the placeholder plan plus every spot from layout.js,
+   * at exactly the world size. Returned as a canvas; the viewer offers it as a download.
+   */
+  P.layoutTemplate = function (L) {
+    const c = document.createElement("canvas");
+    c.width = L.world.width; c.height = L.world.height;
+    const ctx = c.getContext("2d");
+    P.floorplan(ctx, L);
+    ctx.font = "9px ui-sans-serif, system-ui, sans-serif";
+    ctx.textBaseline = "top";
+    const fig = L.figure || { width: 14, height: 24 };
+    const mark = (p, color, label, person) => {
+      const [x, y] = p.map(Math.round);
+      ctx.fillStyle = color;
+      if (person) {                       // a figure-sized box standing on the point
+        ctx.globalAlpha = 0.18;
+        ctx.fillRect(x - Math.round(fig.width / 2), y - fig.height, fig.width, fig.height);
+        ctx.globalAlpha = 1;
+      }
+      ctx.fillRect(x - 3, y, 7, 1); ctx.fillRect(x, y - 3, 1, 7);
+      if (label) { ctx.fillStyle = "#1d1814"; ctx.fillText(label, x + 4, y + 2); }
+    };
+    for (const n in L.rooms) {
+      const R = L.rooms[n];
+      ctx.fillStyle = "#1d1814";
+      ctx.fillText(`${R.label}  ${R.rect[2]} x ${R.rect[3]}`, R.rect[0] + 6, R.rect[1] + R.rect[3] - 13);
+      mark(R.groupSpot, "#2f6f8f", "group", true);
+      mark(R.hintSpot, "#9a7752", "hint", true);
+      mark(R.prepSpot, "#9a7752", "prep", true);
+      mark(R.briefGroup, "#2f6f8f", "brief", true);
+      mark(R.briefOperator, "#9a7752", "", true);
+      mark(R.door, "#c0573e", "door");
+    }
+    L.waitingArea.seats.forEach((s) => mark(s, "#7a5f9a", "", true));
+    L.reception.operatorSpots.forEach((s) => mark(s, "#9a7752", "", true));
+    mark(L.entrance.door, "#c0573e", "entrance");
+    mark(L.staffDoor.door, "#c0573e", "staff");
+    return c;
+  };
+
+  /** Placeholder room state: a quiet tint and a status lamp next to the door. */
+  P.roomState = function (ctx, R, state, t, opts = {}) {
+    const pal = P.palette, [x, y, w, h] = R.rect, u = SZ.u, n = (v) => Math.max(1, Math.round(v * u));
+    if (opts.tint !== false) {
+      const tint = { occupied: "rgba(90,126,160,0.10)", needs_prep: "rgba(200,154,60,0.14)",
+                     preparing: "rgba(200,154,60,0.10)", prep_interrupted: "rgba(181,82,59,0.16)" }[state];
+      if (tint) { ctx.fillStyle = tint; ctx.fillRect(x + 2, y + 2, w - 4, h - 4); }
+      if (state === "preparing") {           // diagonal hatch while being prepared
+        ctx.fillStyle = "rgba(200,154,60,0.18)";
+        const step = n(8);
+        for (let k = -h; k < w; k += step) for (let j = 0; j < h - 4; j += 2) {
+          const px = x + 2 + k + j;
+          if (px > x + 1 && px < x + w - 2) ctx.fillRect(px, y + 2 + j, 1, 2);
+        }
+      }
+    }
+    if (opts.lamp !== false) {
+      const [dx, dy] = R.door;
+      ctx.fillStyle = pal.outline; ctx.fillRect(dx + n(11), dy - n(3), n(6), n(6));
+      ctx.fillStyle = pal.state[state] || pal.state.ready; ctx.fillRect(dx + n(11) + 1, dy - n(3) + 1, n(6) - 2, n(6) - 2);
+    }
+  };
+
+  /**
+   * Placeholder character: a blocky person designed on a 24 px grid and scaled to the
+   * configured figure height, feet on (x, y).
    * kind "op" | "vis"; action: idle, walk, briefing, giving_hint, preparing, waiting,
    * celebrating, disappointed, listening, playing; dir: up/down/left/right; frame: int.
    */
@@ -270,39 +350,40 @@
     const pal = P.palette;
     const body = (kind === "op" ? pal.ops : pal.visitors)[pick % 6];
     x = Math.round(x); y = Math.round(y);
+    const s = SZ.fig / 24;
+    // rect in design units relative to the feet, snapped edge by edge so parts stay joined
+    const R = (dx, dy, w, h) => {
+      const x0 = Math.round(dx * s), y0 = Math.round(dy * s);
+      ctx.fillRect(x + x0, y + y0, Math.max(1, Math.round((dx + w) * s) - x0), Math.max(1, Math.round((dy + h) * s) - y0));
+    };
     const walking = action === "walk";
     const bob = walking ? (frame % 2) : (action === "celebrating" ? (frame % 2) * 2 : 0);
     const o = pal.outline;
-    // shadow
-    ctx.fillStyle = "rgba(43,35,30,0.22)";
-    ctx.fillRect(x - 5, y - 1, 10, 2);
-    const top = y - 22 - bob;
-    // legs
-    ctx.fillStyle = o;
+    ctx.fillStyle = "rgba(43,35,30,0.22)";        // shadow
+    R(-5, -1, 10, 2);
+    const top = -22 - bob;
+    ctx.fillStyle = o;                            // legs
     const step = walking ? (frame % 2 ? 1 : -1) : 0;
-    ctx.fillRect(x - 3, y - 5 - bob, 2, 5 + (step > 0 ? 0 : 0));
-    ctx.fillRect(x + 1, y - 5 - bob, 2, 5);
-    if (walking) { ctx.fillRect(x - 3 + step, y - 2, 2, 2); }
-    // body
-    ctx.fillStyle = o; ctx.fillRect(x - 5, top + 8, 10, 11);
-    ctx.fillStyle = body; ctx.fillRect(x - 4, top + 9, 8, 9);
-    if (kind === "op") { ctx.fillStyle = "#f3e6cf"; ctx.fillRect(x - 1, top + 10, 2, 6); } // staff apron stripe
-    // head
-    ctx.fillStyle = o; ctx.fillRect(x - 4, top, 8, 9);
-    ctx.fillStyle = pal.skin; ctx.fillRect(x - 3, top + 1, 6, 7);
+    R(-3, -5 - bob, 2, 5);
+    R(1, -5 - bob, 2, 5);
+    if (walking) R(-3 + step, -2, 2, 2);
+    ctx.fillStyle = o; R(-5, top + 8, 10, 11);    // body
+    ctx.fillStyle = body; R(-4, top + 9, 8, 9);
+    if (kind === "op") { ctx.fillStyle = "#f3e6cf"; R(-1, top + 10, 2, 6); } // staff apron stripe
+    ctx.fillStyle = o; R(-4, top, 8, 9);          // head
+    ctx.fillStyle = pal.skin; R(-3, top + 1, 6, 7);
     ctx.fillStyle = o;
-    if (dir === "down" || !dir) { ctx.fillRect(x - 2, top + 4, 1, 1); ctx.fillRect(x + 1, top + 4, 1, 1); }
-    else if (dir === "left") ctx.fillRect(x - 3, top + 4, 1, 1);
-    else if (dir === "right") ctx.fillRect(x + 2, top + 4, 1, 1);
-    else { ctx.fillStyle = body; ctx.fillRect(x - 3, top + 1, 6, 3); }
-    // arms / action marks
-    ctx.fillStyle = o;
+    if (dir === "down" || !dir) { R(-2, top + 4, 1, 1); R(1, top + 4, 1, 1); }
+    else if (dir === "left") R(-3, top + 4, 1, 1);
+    else if (dir === "right") R(2, top + 4, 1, 1);
+    else { ctx.fillStyle = body; R(-3, top + 1, 6, 3); }
+    ctx.fillStyle = o;                            // arms / action marks
     const wave = frame % 2;
-    if (action === "celebrating") { ctx.fillRect(x - 6, top + 3 - wave, 1, 6); ctx.fillRect(x + 5, top + 3 - wave, 1, 6); }
-    else if (action === "briefing" && kind === "op") ctx.fillRect(x + 5, top + 9 + wave, 3, 1);
-    else if (action === "giving_hint") ctx.fillRect(x + 5, top + 8 + wave, 2, 1);
-    else if (action === "preparing") { ctx.fillRect(x + 5, top + 10, 1, 9); ctx.fillStyle = "#a8873d"; ctx.fillRect(x + 4 + wave, y - 2, 3, 2); }
-    else if (action === "disappointed") ctx.fillRect(x - 2, top + 6, 4, 1);
+    if (action === "celebrating") { R(-6, top + 3 - wave, 1, 6); R(5, top + 3 - wave, 1, 6); }
+    else if (action === "briefing" && kind === "op") R(5, top + 9 + wave, 3, 1);
+    else if (action === "giving_hint") R(5, top + 8 + wave, 2, 1);
+    else if (action === "preparing") { R(5, top + 10, 1, 9); ctx.fillStyle = "#a8873d"; R(4 + wave, -2, 3, 2); }
+    else if (action === "disappointed") R(-2, top + 6, 4, 1);
   };
 
   // tiny 5x5 glyphs for placeholder indicators
@@ -323,28 +404,31 @@
     game_success: ["v", "#5f8f55"], game_timeout: ["x", "#b5523b"],
   };
 
-  /** Placeholder indicator: a 9x9 speech bubble with a glyph, bottom centre at (x, y). */
+  /** Placeholder indicator: a speech bubble with a glyph, bottom centre at (x, y). The
+      glyph pixel size follows the indicator frame (16 px frame -> 1, 24 px -> 2...). */
   P.indicator = function (ctx, name, x, y, frame) {
     const [g, color] = P.indicatorStyle[name] || ["?", "#555"];
-    x = Math.round(x); y = Math.round(y) - (name === "hint_requested" && frame % 2 ? 1 : 0);
-    const L = x - 4, T = y - 10;
-    ctx.fillStyle = P.palette.outline; ctx.fillRect(L - 1, T - 1, 11, 11); ctx.fillRect(x - 1, y, 2, 1);
-    ctx.fillStyle = "#fbf6ec"; ctx.fillRect(L, T, 9, 9);
+    const q = Math.max(1, Math.round(SZ.ind / 16));
+    x = Math.round(x); y = Math.round(y) - (name === "hint_requested" && frame % 2 ? q : 0);
+    const size = 9 * q, L = x - Math.floor(size / 2), T = y - size - q;
+    ctx.fillStyle = P.palette.outline; ctx.fillRect(L - 1, T - 1, size + 2, size + 2); ctx.fillRect(x - q, y - q, 2 * q, q);
+    ctx.fillStyle = "#fbf6ec"; ctx.fillRect(L, T, size, size);
     ctx.fillStyle = color;
     const rows = GLYPH[g];
-    for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) if (rows[r][c] === "1") ctx.fillRect(L + 2 + c, T + 2 + r, 1, 1);
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) if (rows[r][c] === "1") ctx.fillRect(L + 2 * q + c * q, T + 2 * q + r * q, q, q);
   };
 
   /** Placeholder effect: four pixels flying out and fading, progress p in [0, 1]. */
   P.effect = function (ctx, name, x, y, p) {
     const color = { task_start: "#5a7ea0", task_done: "#6f9a63", interrupt: "#b5523b",
                     arrive: "#8a7a66", success: "#d2a43c", timeout: "#8a7a66" }[name] || "#555";
-    const r = 3 + Math.round(p * 7);
+    const u = SZ.eff / 32, d = Math.max(2, Math.round(2 * u));
+    const r = Math.round((3 + p * 7) * u);
     ctx.globalAlpha = 1 - p;
     ctx.fillStyle = color;
     x = Math.round(x); y = Math.round(y);
-    for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) ctx.fillRect(x + ax * r, y + ay * r, 2, 2);
-    if (name === "success") for (const [ax, ay] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) ctx.fillRect(x + ax * (r - 2), y + ay * (r - 2), 1, 1);
+    for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) ctx.fillRect(x + ax * r, y + ay * r, d, d);
+    if (name === "success") for (const [ax, ay] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const h = Math.max(1, d >> 1); ctx.fillRect(x + ax * (r - d), y + ay * (r - d), h, h); }
     ctx.globalAlpha = 1;
   };
 })();

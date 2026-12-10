@@ -24,8 +24,9 @@ python3 tests/test_replay.py           # replay is identical to the model, state
 cd tests/e2e && npm install && npx playwright test   # browser tests of the viewer and tools
 ```
 
-A bird's-eye, pixel-art replay of one simulated day, with Base and Smart side by side on
-the same bookings. It replays the Python events; nothing is re-simulated in the browser.
+A bird's-eye, pixel-art replay of one simulated day (960 x 576 world), with Base and Smart
+compared on the same bookings: side by side on large monitors, or one at a time with a
+Base | Smart switch (T) on laptops. It replays the Python events; nothing is re-simulated in the browser.
 `tools/asset-preview.html` checks sprite strips; `ART_ASSET_GUIDE.md` is the artist's guide.
 
 ## Files

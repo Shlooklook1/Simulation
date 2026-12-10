@@ -22,7 +22,8 @@ async function open(page, query = "") {
 
 test("loads with placeholders and no errors", async ({ page }) => {
   const errors = await open(page, "?mode=smart&day=5");
-  await expect(page.locator("#assetSummary")).toContainText("Placeholders");
+  // placeholders until art is in assets/, then the summary names the illustrated plan
+  await expect(page.locator("#assetSummary")).toContainText(/Placeholders|illustrated floor plan/);
   await expect(page.locator(".stage canvas")).toHaveCount(1);
   await page.waitForTimeout(300);
   expect(errors).toEqual([]);
@@ -209,10 +210,76 @@ test("day selection, restart and clicking to inspect", async ({ page }) => {
   await page.evaluate(() => LS.app.seek(120));
   const target = await page.evaluate(() => {
     const g = LS.app.sceneAt("smart", 120).groups.find((x) => !x.moving);
-    return g && { id: g.id, x: g.x, y: g.y - 10 };
+    return g && { id: g.id, x: g.x, y: g.y - Math.round(window.FLOOR_LAYOUT.figure.height / 2) };
   });
   expect(target).toBeTruthy();
   const box = await page.locator(".stage canvas").boundingBox();
-  await page.mouse.click(box.x + (target.x / 640) * box.width, box.y + (target.y / 384) * box.height);
+  const W = await page.evaluate(() => window.FLOOR_LAYOUT.world);
+  await page.mouse.click(box.x + (target.x / W.width) * box.width, box.y + (target.y / W.height) * box.height);
   await expect(page.locator("#inspectBody")).toContainText(`Group ${target.id}`);
+});
+
+// ------------------------------------------------------------------ scale and compare layout
+
+test("the 960 x 576 world shows at full size on a laptop (single policy)", async ({ page }) => {
+  await open(page, "?mode=smart&day=5");                    // 1440 x 900 @2x (config)
+  const size = await page.evaluate(() => LS.app.canvasSize("smart"));
+  expect(size).toMatchObject({ w: 960, h: 576, shown: true });
+});
+
+test("compare on a laptop: switch view, one full-size world, both KPI rows, T switches", async ({ page }) => {
+  await open(page, "?mode=compare&day=5");
+  expect(await page.evaluate(() => LS.app.state.view)).toBe("switch");
+  const shown = await page.evaluate(() => ["base", "smart"].map((p) => LS.app.canvasSize(p)));
+  expect(shown.filter((s) => s.shown)).toHaveLength(1);
+  expect(shown.find((s) => s.shown).w).toBe(960);
+  await expect(page.locator(".stage .kpis span:visible")).toHaveCount(14);   // 7 per policy, both rows
+  // same group selected on both sides; switching keeps it and keeps the clock
+  await page.evaluate(() => { LS.app.seek(300); LS.app.select({ type: "group", id: LS.app.sceneAt("smart", 300).groups[0].id }); });
+  const before = await page.evaluate(() => [LS.app.state.focus, LS.app.state.t]);
+  await page.keyboard.press("t");
+  const after = await page.evaluate(() => [LS.app.state.focus, LS.app.state.t]);
+  expect(after).toEqual([before[0] === "base" ? "smart" : "base", before[1]]);
+  expect(await page.evaluate((p) => LS.app.canvasSize(p).shown, after[0])).toBe(true);
+  await expect(page.locator("#inspectBody")).toContainText(`${after[0] === "base" ? "base" : "smart"} policy run`);
+  await page.getByRole("radio", { name: /Base policy/ }).last().click();
+  expect(await page.evaluate(() => LS.app.state.focus)).toBe("base");
+});
+
+test("compare on a large monitor: side by side, both worlds crisp at full size", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 2560, height: 1360 }, deviceScaleFactor: 1 });
+  await open(page, "?mode=compare&day=5");
+  expect(await page.evaluate(() => LS.app.state.view)).toBe("split");
+  for (const p of ["base", "smart"]) expect(await page.evaluate((x) => LS.app.canvasSize(x), p)).toMatchObject({ w: 960, h: 576, shown: true });
+  // the layout button forces the other view
+  await page.click("#btnSplit");
+  expect(await page.evaluate(() => LS.app.state.view)).toBe("switch");
+  await page.close();
+});
+
+test("floor-plan template downloads at the world size", async ({ page }) => {
+  await open(page, "?mode=smart&day=5");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#btnTemplate")]);
+  expect(dl.suggestedFilename()).toBe("floorplan-template-960x576.png");
+  const buf = fs.readFileSync(await dl.path());
+  expect([buf.readUInt32BE(16), buf.readUInt32BE(20)]).toEqual([960, 576]);   // PNG IHDR width/height
+});
+
+test("a floor plan of the wrong size is flagged, and still drawn to fit", async ({ page }) => {
+  const errors = await open(page, "?mode=smart&day=5&t=200");
+  const note = await page.evaluate(async () => {
+    const A = LS.app.assets(), c = document.createElement("canvas");
+    c.width = 640; c.height = 384;
+    c.getContext("2d").fillRect(0, 0, 640, 384);
+    const img = new Image();
+    await new Promise((r) => { img.onload = r; img.src = c.toDataURL(); });
+    A.images.set("floorplan/background.png", img);
+    const entry = A.report.find((r) => r.path === "floorplan/background.png");   // recorded as missing at load
+    entry.ok = true;
+    A.checkStrips();
+    LS.app.seek(201);
+    return A.report.find((r) => r.path === "floorplan/background.png").note;
+  });
+  expect(note).toContain("expected 960x576");
+  expect(errors).toEqual([]);
 });

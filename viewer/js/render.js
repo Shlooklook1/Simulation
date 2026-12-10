@@ -2,13 +2,17 @@
  * Live Simulation: renderer.
  *
  * Draws one replay at simulation time t onto a canvas:
- *   1. the world (640 x 384 base pixels) on an offscreen canvas: floor plan, room states,
+ *   1. the world (layout.world, 960 x 576 base pixels) on an offscreen canvas: floor plan, room states,
  *      furniture, characters depth-sorted by their feet, foreground layer, indicators,
  *      effects;
- *   2. the world scaled up by a whole number with smoothing off (crisp pixels);
+ *   2. the world scaled up by a whole number with smoothing off (crisp pixels); only when
+ *      the box is smaller than the world itself is it shrunk by a fraction;
  *   3. text (room names, group badges, operator names) in screen space, so it stays sharp.
  *
  * Nothing here decides anything: what is shown comes from Replay (Python state) and Motion.
+ *
+ * No pixel size is hard-coded: offsets above heads, click boxes, the selection ring and the
+ * prep bar follow layout.figure, layout.world.tile and the manifest's indicator frame.
  */
 (function () {
   "use strict";
@@ -43,6 +47,9 @@
       this.hover = null;         // world point under the mouse (layout overlay)
       this._planCache = null;
       this.lastDrawn = { groups: [], ops: [] };
+      const fig = layout.figure || { width: 14, height: 24 };
+      const ind = ((assets && assets.m && assets.m.indicators && assets.m.indicators.frame) || [16, 16])[1];
+      this.sz = { figW: fig.width, figH: fig.height, ind, u: layout.world.tile / 16, T: layout.world.tile };
     }
 
     setReplay(replay) {
@@ -53,19 +60,30 @@
 
     invalidatePlan() { this._planCache = null; }
 
-    /** Fit the canvas to its box at a whole-number scale of device pixels. */
+    /** Fit the canvas to its box at a whole-number scale of device pixels. If even 1x does
+        not fit (a small window), shrink by a fraction with smoothing so nothing is cropped. */
     resize(boxW, boxH) {
       const dpr = window.devicePixelRatio || 1;
-      const k = Math.max(1, Math.floor(Math.min((boxW * dpr) / this.W, (boxH * dpr) / this.H)));
+      const fitK = Math.min((boxW * dpr) / this.W, (boxH * dpr) / this.H);
+      let k = fitK >= 1 ? Math.floor(fitK) : Math.max(0.2, fitK);
+      // High-density screens only: if the whole-number step would waste a third or more
+      // of the size (e.g. 1.8x -> 1x), use the fractional size. Device pixels are so small
+      // there that the uneven pixel widths of nearest-neighbour scaling are not visible.
+      if (dpr >= 2 && fitK >= 1 && fitK < 2 && fitK / k >= 1.5) k = fitK;
       this.scale = k;
       this.dpr = dpr;
-      if (this.canvas.width !== this.W * k) {
-        this.canvas.width = this.W * k;
-        this.canvas.height = this.H * k;
+      this.crisp = k >= 1;            // nearest neighbour (smoothing only when shrinking)
+      const cw = Math.round(this.W * k), ch = Math.round(this.H * k);
+      if (this.canvas.width !== cw || this.canvas.height !== ch) {
+        this.canvas.width = cw;
+        this.canvas.height = ch;
       }
-      this.canvas.style.width = `${(this.W * k) / dpr}px`;
-      this.canvas.style.height = `${(this.H * k) / dpr}px`;
+      this.canvas.style.width = `${cw / dpr}px`;
+      this.canvas.style.height = `${ch / dpr}px`;
     }
+
+    /** CSS pixels per world pixel at the current size. */
+    get cssScale() { return this.scale / (this.dpr || 1); }
 
     // -------------------------------------------------------------- effects
     _buildEffects(replay) {
@@ -82,7 +100,8 @@
           case "game_end": name = e.ok ? "success" : "timeout"; at = room(e.r).groupSpot; break;
           case "arrive": name = "arrive"; at = L.entrance.door; break;
         }
-        if (name) out.push({ t: e.t, name, at: [at[0], at[1] - (e.k.startsWith("prep_i") || e.k === "prep_end" ? 0 : 12)] });
+        const lift = e.k.startsWith("prep_i") || e.k === "prep_end" ? 0 : Math.round(this.sz.figH / 2);
+        if (name) out.push({ t: e.t, name, at: [at[0], at[1] - lift] });
       }
       return out;
     }
@@ -137,7 +156,7 @@
 
       // 1. floor plan
       const bg = A.image(L.layers.background);
-      if (bg) { ctx.clearRect(0, 0, this.W, this.H); ctx.drawImage(bg, 0, 0); }
+      if (bg) { ctx.clearRect(0, 0, this.W, this.H); ctx.drawImage(bg, 0, 0, this.W, this.H); }
       else {
         if (!this._planCache) {
           const c = document.createElement("canvas");
@@ -149,6 +168,7 @@
       }
 
       // 2. room states
+      const ph = Object.assign({ roomTint: true, doorLamp: true, roomLabels: true }, L.placeholders);
       const roomIdx = {};
       this.replay.rooms.forEach((r) => (roomIdx[r.name] = r.idx));
       for (const name in L.rooms) {
@@ -157,7 +177,7 @@
         const vis = roomVisual(rs);
         const img = A.room(name, vis);
         if (img) ctx.drawImage(img, Rm.rect[0], Rm.rect[1]);
-        else P.roomState(ctx, Rm, vis, t);
+        else P.roomState(ctx, Rm, vis, t, { tint: !bg || ph.roomTint, lamp: !bg || ph.doorLamp });
       }
 
       // 3. furniture under characters
@@ -168,13 +188,14 @@
       };
       furn.filter((x) => x.f.layer === "floor").forEach(drawFurn);
 
-      // selection ring under the selected character
+      // selection ring under the selected character, about as wide as a figure
       const sel = this.selection;
+      const rw = Math.max(6, Math.round(this.sz.figW * 0.45)), re = Math.max(2, Math.round(this.sz.u * 2));
       const ring = (x, y) => {
         ctx.fillStyle = "#c0573e";
         x = Math.round(x); y = Math.round(y);
-        ctx.fillRect(x - 6, y, 12, 1); ctx.fillRect(x - 8, y - 1, 2, 1); ctx.fillRect(x + 6, y - 1, 2, 1);
-        ctx.fillRect(x - 6, y - 2, 12, 1);
+        ctx.fillRect(x - rw, y + 1, 2 * rw, 1); ctx.fillRect(x - rw - re, y - 1, re, 2); ctx.fillRect(x + rw, y - 1, re, 2);
+        ctx.fillRect(x - rw, y - 2, 2 * rw, 1);
       };
 
       // 4. depth-sorted characters + "sorted" furniture
@@ -198,7 +219,7 @@
 
       // 5. foreground
       const fg = A.image(L.layers.foreground);
-      if (fg) ctx.drawImage(fg, 0, 0);
+      if (fg) ctx.drawImage(fg, 0, 0, this.W, this.H);
       furn.filter((x) => x.f.layer === "front").forEach(drawFurn);
 
       // 6. indicators + progress
@@ -211,7 +232,7 @@
         else if (gs.s === "briefed") ind = "waiting";
         else if (gs.s === "waiting" && t > info.slot_t) ind = "waiting";
         else if (gs.s === "done") ind = gs.ok ? "game_success" : "game_timeout";
-        if (ind && !g.m.moving) this._indicator(ctx, ind, g.x, g.y - 25, g.id, now);
+        if (ind && !g.m.moving) this._indicator(ctx, ind, g.x, g.y - this.sz.figH - 1, g.id, now);
       }
       for (const name in L.rooms) {
         const Rm = L.rooms[name], rs = st.r[roomIdx[name]];
@@ -219,9 +240,10 @@
         const [ix, iy] = Rm.indicatorAt;
         if (rs.s === "prepping") {
           const p = prepProgress(rs, t, this.replay.meta.prep_penalty);
-          ctx.fillStyle = "#2b231e"; ctx.fillRect(ix - 11, iy + 1, 22, 4);
-          ctx.fillStyle = "#e9dcc4"; ctx.fillRect(ix - 10, iy + 2, 20, 2);
-          ctx.fillStyle = "#c89a3c"; ctx.fillRect(ix - 10, iy + 2, Math.round(20 * p), 2);
+          const u = this.sz.u, bw = Math.round(20 * u), bh = Math.max(2, Math.round(2 * u)), bx = Math.round(ix - bw / 2);
+          ctx.fillStyle = "#2b231e"; ctx.fillRect(bx - 1, iy + 1, bw + 2, bh + 2);
+          ctx.fillStyle = "#e9dcc4"; ctx.fillRect(bx, iy + 2, bw, bh);
+          ctx.fillStyle = "#c89a3c"; ctx.fillRect(bx, iy + 2, Math.round(bw * p), bh);
         } else if (rs.s === "needs_prep" && rs.int > 0) {
           this._indicator(ctx, "interrupted", ix, iy + 1, 500 + roomIdx[name], now);
         }
@@ -242,32 +264,50 @@
 
       // 8. blit + screen-space text
       const c = this.ctx, k = this.scale;
-      c.imageSmoothingEnabled = false;
+      c.imageSmoothingEnabled = !this.crisp;
+      c.imageSmoothingQuality = "high";
       c.clearRect(0, 0, this.canvas.width, this.canvas.height);
-      c.drawImage(this.world, 0, 0, this.W * k, this.H * k);
-      this._drawText(c, k, st, groups, ops, t, roomIdx);
+      c.drawImage(this.world, 0, 0, this.canvas.width, this.canvas.height);
+      this._drawText(c, k, st, groups, ops, t, roomIdx, ph);
       if (this.opts.debug) this._drawDebug(c, k);
     }
 
-    _drawText(c, k, st, groups, ops, t, roomIdx) {
-      const dpr = this.dpr || 1, L = this.layout;
-      const css = k / dpr;                                  // CSS px per world px
-      const fs = Math.round(U.clamp(6.4 * css, 9, 12) * dpr);
-      const titleFs = Math.round(U.clamp(7.2 * css, 10, 13) * dpr);
-      const roomy = css >= 0.95;                           // room for status lines and badges
+    _drawText(c, k, st, groups, ops, t, roomIdx, ph = {}) {
+      const dpr = this.dpr || 1, L = this.layout, sz = this.sz;
+      const tileCss = sz.T * (k / dpr);                     // one floor tile, in CSS px
+      const fs = Math.round(U.clamp(0.4 * tileCss, 9, 12) * dpr);
+      const titleFs = Math.round(U.clamp(0.45 * tileCss, 10, 13) * dpr);
+      const roomy = tileCss >= 15;                         // room for status lines and badges
       c.textBaseline = "top";
       // room labels
-      for (const name in L.rooms) {
+      if (ph.roomLabels !== false) for (const name in L.rooms) {
         const Rm = L.rooms[name], rs = st.r[roomIdx[name]];
         if (!rs) continue;
         const [lx, ly] = Rm.labelAt;
+        const status = roomy ? roomStatusText(rs, st, t, this.replay) : "";
+        if (ph.labelPlate) {
+          // dark plaque behind the text, so it reads on any artwork
+          const pad = Math.round(4 * dpr);
+          c.font = `600 ${titleFs}px ${LS.UI_FONT}`;
+          let w = c.measureText(Rm.label).width;
+          c.font = `500 ${fs}px ${LS.UI_FONT}`;
+          if (status) w = Math.max(w, c.measureText(status).width);
+          const h = titleFs + (status ? Math.round(titleFs * 0.3) + fs : 0);
+          const bx = Math.round(lx * k - pad), by = Math.round(ly * k - pad);
+          const bw = Math.round(w + 2 * pad), bh = Math.round(h + 2 * pad);
+          c.fillStyle = "rgba(33,24,24,0.86)";
+          c.fillRect(bx, by, bw, bh);
+          c.strokeStyle = "rgba(214,178,122,0.75)";
+          c.lineWidth = Math.max(1, Math.round(dpr));
+          c.strokeRect(bx + 0.5 * c.lineWidth, by + 0.5 * c.lineWidth, bw - c.lineWidth, bh - c.lineWidth);
+        }
         c.font = `600 ${titleFs}px ${LS.UI_FONT}`;
-        c.fillStyle = "#2b231e";
+        c.fillStyle = ph.labelPlate ? "#f4e7cf" : "#2b231e";
         c.fillText(Rm.label, lx * k, ly * k);
-        if (!roomy) continue;
+        if (!status) continue;
         c.font = `500 ${fs}px ${LS.UI_FONT}`;
-        c.fillStyle = "#5e5145";
-        c.fillText(roomStatusText(rs, st, t, this.replay), lx * k, ly * k + Math.round(titleFs * 1.3));
+        c.fillStyle = ph.labelPlate ? "#cdb898" : "#5e5145";
+        c.fillText(status, lx * k, ly * k + Math.round(titleFs * 1.3));
       }
       // badges
       const showAll = this.opts.labels === "all" && roomy;
@@ -287,21 +327,22 @@
           if (!showAll && !isSel) continue;
           const lifted = g.gs.s === "in_briefing" || g.gs.s === "briefed" || g.gs.ph || g.gs.h || g.gs.s === "done" ||
                          (g.gs.s === "waiting" && t > g.info.slot_t);
-          badge(`${g.id}·${g.info.size}`, g.x, g.y - (lifted && !g.m.moving ? 37 : 26), isSel);
+          badge(`${g.id}·${g.info.size}`, g.x, g.y - sz.figH - 2 - (lifted && !g.m.moving ? sz.ind : 0), isSel);
         }
         for (const o of ops) {
           const isSel = sel && sel.type === "op" && sel.id === o.id;
           if (!showAll && !isSel) continue;
           // free operators at the desk stand close together: label them only when selected
           if (!isSel && !o.m.moving && o.os.task === "idle") continue;
-          badge(`Op ${o.id}${o.os.lv ? " ⇢" : ""}`, o.x, o.y - 26, isSel);
+          badge(`Op ${o.id}${o.os.lv ? " ⇢" : ""}`, o.x, o.y - sz.figH - 2, isSel);
         }
       }
       if (sel && sel.type === "room") {
         const r = L.rooms[sel.id].rect;
         c.strokeStyle = "#c0573e";
-        c.lineWidth = Math.max(2, k);
-        c.strokeRect(r[0] * k + k, r[1] * k + k, r[2] * k - 2 * k, r[3] * k - 2 * k);
+        const lw = Math.max(2, Math.round(k * sz.u));
+        c.lineWidth = lw;
+        c.strokeRect(r[0] * k + lw, r[1] * k + lw, r[2] * k - 2 * lw, r[3] * k - 2 * lw);
       }
     }
 
@@ -364,8 +405,9 @@
     hit([x, y]) {
       const { groups, ops } = this.lastDrawn;
       let best = null, by = -Infinity;
+      const hw = Math.ceil(this.sz.figW / 2), fh = this.sz.figH;
       const test = (px, py, cand) => {
-        if (x >= px - 7 && x <= px + 7 && y >= py - 26 && y <= py + 2 && py > by) { best = cand; by = py; }
+        if (x >= px - hw && x <= px + hw && y >= py - fh - 1 && y <= py + 2 && py > by) { best = cand; by = py; }
       };
       for (const g of groups) for (const p of g.members) test(p[0], p[1], { type: "group", id: g.id });
       for (const o of ops) test(o.x, o.y, { type: "op", id: o.id });
