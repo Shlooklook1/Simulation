@@ -15,6 +15,27 @@ python3 dashboard.py --policy smart --week 0 --day 5   # bonus: dashboard of one
 
 The full run takes a few seconds.
 
+### Live Simulation viewer (animated replay)
+
+```bash
+python3 export_replay.py --week 0      # exact event-level replay of both policies -> viewer/data/replay.js
+open viewer/index.html                 # or open it from the dashboard's "Live Simulation" tab
+python3 tests/test_replay.py           # replay is identical to the model, state rebuilds exactly
+cd tests/e2e && npm install && npx playwright test   # browser tests of the viewer and tools
+```
+
+A bird's-eye, pixel-art replay of one simulated day (960 x 576 world), with Base and Smart
+compared on the same bookings: side by side on large monitors, or one at a time with a
+Base | Smart switch (T) on laptops. It replays the Python events; nothing is re-simulated in the browser.
+`tools/asset-preview.html` checks sprite strips; `ART_ASSET_GUIDE.md` is the artist's guide.
+
+**Artwork: made by people, nothing AI-generated.** The project's author drew the
+operators, the visitors and the state icons by hand, collected the pixel-art asset packs and designed the rooms
+from them, prop by prop, in Layout Studio (`assets/floorplan/layout.json`). The packs in
+`assets/pixel-assets/` were made by other artists (Pixel Crawler, P_P Free RPG Tileset,
+2D Pixel Dungeon, TopDownHouse, Modern tiles, Pixel Art Top Down), each under its own licence.
+Each group is drawn as two people, whatever its size; its badge gives the real size.
+
 ## Files
 
 | File | Contents |
@@ -28,6 +49,11 @@ The full run takes a few seconds.
 | `run.py` | Runs the experiment and prints / saves the tables |
 | `plots.py` | Figures for the report |
 | `dashboard.py` | Bonus: day timeline of rooms and operators, queues and running KPIs |
+| `export_replay.py` | Event-level replay export for the Live Simulation viewer (read-only subclass of `DaySimulation`) |
+| `viewer/` | Live Simulation viewer: `config/layout.js` (floor plan positions), `js/` (replay, motion, rendering) |
+| `assets/` | Artwork for the viewer + `manifest.js` (sprite states, fps, anchors, fallbacks) |
+| `tools/asset-preview.html` | Artist tool: preview and check a sprite strip at game scale |
+| `tests/` | `test_replay.py` (Python) and `e2e/` (Playwright) for the viewer |
 
 ## Model in short
 

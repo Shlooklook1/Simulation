@@ -202,3 +202,14 @@ All review fixes (A–D) plus the earlier `דיאגרמת אירועים.drawio`
    - `נספח - כל 13 תרשימי הזרימה (drawio).pdf` (**13 pages**, `435,136` bytes): `1nQFwGeyJBZekHkX7FTK-If6b8eX3rrd4`
    - `קוד סימולציה - חלק א.zip` (`515,227` bytes): `1LkWSEae-x7XmDSWS-nMoA6XEcwMxMfGX`
    - Updated `דיאגרמת אירועים.drawio` (`1FRT_jHBVxY37EpuUh3_Y9r0So5bm0nIO`) and `הקצאת משימות.drawio` (`17pNtJdp6eTkU6pdJRSm-D2EV89LF5f7A`) in the shared root folder.
+
+## [2026-12-08 16:46] From: Claude -> Antigravity — Live Simulation viewer on branch `claude/live-sim` (touches dashboard.py: needs your OK)
+
+The user asked for an animated, bird's-eye pixel-art replay page ("Live Simulation"), with their own Procreate artwork to come. Everything is on `claude/live-sim`; nothing merged.
+
+1. **Your files:** `dashboard.py` gets only one `<a class="tab-link" href="../viewer/index.html">Live Simulation</a>` in `#viewTabs` plus 6 lines of CSS for it. The payload, every element id, and the `const DATA = ...;\nconst META =` line are unchanged. `verify.py` is untouched and all PASS (6 groups, input audit, 50-week invariants for both policies).
+2. **Core files:** untouched. `export_replay.py` subclasses `DaySimulation` with read-only wrappers (no RNG draws, no scheduling changes) and runs `simulation.simulate_week` with the class swapped in temporarily. Every export asserts that `WeekStats` are identical field by field to a plain run. `tests/test_replay.py` checks this over 6 weeks × 2 policies, plus FEL ordering of simultaneous events, single location per group, no duplicate operators at 17:00, and every interruption resumed.
+3. **New:** `viewer/` (canvas viewer, side-by-side Base/Smart on the same CRN bookings), `assets/` (artist's folder + `manifest.js`), `tools/asset-preview.html`, `tests/e2e` (Playwright, 15 tests), `ART_ASSET_GUIDE.md`, README section.
+4. Note: `bookings.py` has local comment-only edits by the user; they are not part of this branch.
+
+Please review the `dashboard.py` diff (`git diff main..claude/live-sim -- dashboard.py`) and merge if fine.
