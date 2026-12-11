@@ -203,7 +203,7 @@
       for (const g of groups) {
         g.members.forEach((p, k) => items.push({ y: p[1], draw: () => {
           if (k === 0 && sel && sel.type === "group" && sel.id === g.id) ring(p[0], p[1]);
-          const pick = U.hash(g.id * 16 + k);
+          const pick = U.hash(g.id) + k;   // consecutive looks: the members of a group always differ
           this._drawCharacter(ctx, "vis", pick, g.m.station.action, g.m.moving ? g.m.dir : null, p[0], p[1], g.id * 16 + k, now);
         } }));
       }
@@ -234,6 +234,10 @@
         else if (gs.s === "done") ind = gs.ok ? "game_success" : "game_timeout";
         if (ind && !g.m.moving) this._indicator(ctx, ind, g.x, g.y - this.sz.figH - 1, g.id, now);
       }
+      // an operator preparing a room shows the "preparing" icon over their head
+      for (const o of ops)
+        if (o.m.station.action === "preparing" && !o.m.moving)
+          this._indicator(ctx, "preparing", o.x, o.y - this.sz.figH - 1, 1000 + o.id, now);
       for (const name in L.rooms) {
         const Rm = L.rooms[name], rs = st.r[roomIdx[name]];
         if (!rs) continue;
@@ -334,7 +338,8 @@
           if (!showAll && !isSel) continue;
           // free operators at the desk stand close together: label them only when selected
           if (!isSel && !o.m.moving && o.os.task === "idle") continue;
-          badge(`Op ${o.id}${o.os.lv ? " ⇢" : ""}`, o.x, o.y - sz.figH - 2, isSel);
+          const lifted = o.m.station.action === "preparing" && !o.m.moving;
+          badge(`Op ${o.id}${o.os.lv ? " ⇢" : ""}`, o.x, o.y - sz.figH - 2 - (lifted ? sz.ind : 0), isSel);
         }
       }
       if (sel && sel.type === "room") {

@@ -1,6 +1,10 @@
 """
 Build the Live Simulation floor plan from the collected tile packs in assets/pixel-assets.
 
+    The live map is now laid out by hand in Layout Studio and composed by
+    tools/compose_layout.py, which uses build(bare=True) from here as its base.
+    Running this file directly still writes the older auto-furnished version:
+
     python3 tools/build_floorplan.py
         -> assets/floorplan/background.png        everything under the characters
         -> assets/floorplan/foreground.png        chandeliers (drawn over characters)
@@ -448,7 +452,9 @@ def shade_rect(canvas, rect, top=12, side=6, bottom=0, k=110):
 
 
 # ---------------------------------------------------------------- build
-def build():
+def build(bare=False):
+    """bare=True: walls and floors only, no props, shadows or light (the base that
+    tools/compose_layout.py places a Layout Studio layout on)."""
     bg = Image.new("RGBA", (W, H))
     varied(bg, (0, 0, W, H), FLOORS["outside"](), 1)
 
@@ -517,6 +523,8 @@ def build():
                 floor_y["lobby"] - 312), FLOORS["lobby"](), 7)
 
     fg = Image.new("RGBA", (W, H))
+    if bare:
+        return bg, fg
     furnish(bg, fg)
     return apply_light(bg), fg
 

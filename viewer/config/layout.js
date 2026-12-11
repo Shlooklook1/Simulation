@@ -6,10 +6,8 @@
  * Procreate at exactly 960 x 576: the coordinates below are then the pixel coordinates in
  * your drawing (Procreate shows them in the Transform tool, or use the layout overlay).
  *
- * Starting your floor plan: in the viewer's Artwork panel, "Floor-plan template" saves a
- * 960 x 576 PNG of this layout (walls, doors, every spot). Import it into Procreate as a
- * reference layer at 100%, draw over it, hide it, export. It is a tracing guide only: do
- * not put it into assets/.
+ * The floor plan itself is composed from assets/floorplan/layout.json by
+ * tools/compose_layout.py; the layout overlay (L) shows every spot on top of it.
  *
  * Points are [x, y]. Character points are FEET positions: the sprite's anchor (bottom
  * centre, see assets/manifest.js) is placed on the point. Rects are [x, y, width, height].
@@ -104,13 +102,12 @@ window.FLOOR_LAYOUT = {
      More waiting groups than seats -> they squeeze onto the overflow points. */
   waitingArea: {
     label: "Waiting", rect: [36, 342, 210, 198], node: "l_wait",
+    /* first on your chairs, cushion, sofa and bench (assets/floorplan/layout.json), then open floor */
     seats: [
-      [66, 384], [126, 384], [186, 384],
-      [66, 432], [126, 432], [186, 432],
-      [66, 480], [126, 480], [186, 480],
-      [66, 528], [126, 528], [186, 528],
+      [71, 413], [171, 451], [285, 432], [78, 538], [87, 446],
+      [130, 400], [226, 448], [340, 448], [280, 478], [220, 496], [340, 496], [136, 514],
     ],
-    overflow: [[225, 354], [225, 402], [225, 450], [225, 498]],
+    overflow: [[184, 400], [250, 530], [190, 530], [372, 470]],
   },
 
   /* Reception desk. Operator "home" spots: where an operator stands when idle.
@@ -156,7 +153,9 @@ window.FLOOR_LAYOUT = {
   /* How a group cluster is drawn: offsets from the group's point, one per visible member.
      The first entry is the leader. Members beyond this list are not drawn (the badge
      shows the real group size). */
-  groupFormation: [[0, 0], [-15, -6], [15, -6]],
+  /* Every group is drawn as two different visitors, whatever its real size (2-8 people):
+     the figures do not show the group size, the badge does (e.g. 146·5 = group 146, 5 people). */
+  groupFormation: [[-8, 0], [9, -3]],
 
   /* Furniture and props from assets/furniture/. layer:
        "floor"  under characters      "sorted" depth-sorted with characters by its y
@@ -165,7 +164,7 @@ window.FLOOR_LAYOUT = {
      are skipped silently. Example entry (uncomment when you have the PNG):
        { src: "furniture/reception_desk.png", at: [324, 396], layer: "sorted" }, */
   furniture: [
-    { src: "furniture/reception_desk.png", at: [324, 396], layer: "sorted" },
+    /* the reception desk is now part of floorplan/background.png (assets/floorplan/layout.json) */
   ],
 
   /* Decorative motion (has no effect on the simulation, see ART_ASSET_GUIDE.md). */

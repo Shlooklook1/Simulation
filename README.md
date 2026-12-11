@@ -29,6 +29,13 @@ compared on the same bookings: side by side on large monitors, or one at a time 
 Base | Smart switch (T) on laptops. It replays the Python events; nothing is re-simulated in the browser.
 `tools/asset-preview.html` checks sprite strips; `ART_ASSET_GUIDE.md` is the artist's guide.
 
+**Artwork: made by people, nothing AI-generated.** The project's author drew the
+operators, the visitors and the state icons by hand, collected the pixel-art asset packs and designed the rooms
+from them, prop by prop, in Layout Studio (`assets/floorplan/layout.json`). The packs in
+`assets/pixel-assets/` were made by other artists (Pixel Crawler, P_P Free RPG Tileset,
+2D Pixel Dungeon, TopDownHouse, Modern tiles, Pixel Art Top Down), each under its own licence.
+Each group is drawn as two people, whatever its size; its badge gives the real size.
+
 ## Files
 
 | File | Contents |

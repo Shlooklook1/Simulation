@@ -22,8 +22,7 @@ async function open(page, query = "") {
 
 test("loads with placeholders and no errors", async ({ page }) => {
   const errors = await open(page, "?mode=smart&day=5");
-  // placeholders until art is in assets/, then the summary names the illustrated plan
-  await expect(page.locator("#assetSummary")).toContainText(/Placeholders|illustrated floor plan/);
+  await expect(page.locator("#assetSummary")).toContainText("none of it is AI-generated");
   await expect(page.locator(".stage canvas")).toHaveCount(1);
   await page.waitForTimeout(300);
   expect(errors).toEqual([]);
@@ -255,14 +254,6 @@ test("compare on a large monitor: side by side, both worlds crisp at full size",
   await page.click("#btnSplit");
   expect(await page.evaluate(() => LS.app.state.view)).toBe("switch");
   await page.close();
-});
-
-test("floor-plan template downloads at the world size", async ({ page }) => {
-  await open(page, "?mode=smart&day=5");
-  const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#btnTemplate")]);
-  expect(dl.suggestedFilename()).toBe("floorplan-template-960x576.png");
-  const buf = fs.readFileSync(await dl.path());
-  expect([buf.readUInt32BE(16), buf.readUInt32BE(20)]).toEqual([960, 576]);   // PNG IHDR width/height
 });
 
 test("a floor plan of the wrong size is flagged, and still drawn to fit", async ({ page }) => {

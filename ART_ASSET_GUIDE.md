@@ -129,9 +129,9 @@ The order lives in `assets/manifest.js` under `character.fallbacks` if you want 
   look picked from the group number, so a group keeps its faces all day.
 - A look is used once its `idle.png` exists. You can add or rename looks in the manifest
   lists `operators.variants` / `visitors.variants`.
-- A group of 2–8 people is drawn as up to three people in a small cluster, plus a badge
-  with its number and real size (e.g. `146·5`). The cluster shape is `groupFormation` in
-  `layout.js`.
+- Every group (2–8 people) is drawn as **two different visitors**, whatever its size: the
+  figures do not show the group size. The badge gives its number and real size (e.g.
+  `146·5`). The pair's shape is `groupFormation` in `layout.js`.
 
 ### Anchor points
 
@@ -159,14 +159,12 @@ snippet for you.
 - `floorplan/foreground.png`, **960 × 576**, optional: transparent except for things that
   should cover characters, e.g. the top of a door frame, a plant, the front of the
   reception desk.
-- A file of another size is flagged in the *Artwork* panel and stretched to fit for now.
+- A file of another size is flagged in the viewer's *Artwork* panel and stretched to fit for now.
 
-**Starting from the layout.** In the viewer's *Artwork* panel, **Floor-plan template** saves
-`floorplan-template-960x576.png`. It shows every wall, door, and the spot where each person
-stands, as a figure-sized box. Import it into Procreate (*Actions → Add → Insert a file*) as
-the bottom layer at 100%, lower its opacity, draw on layers above it, then hide it before
-exporting. It is a tracing guide, not artwork: keep it out of `assets/`. You can also draw
-freely and move the spots to your drawing afterwards (section 8).
+**The current floor plan** is composed from your Layout Studio layout
+(`assets/floorplan/layout.json`) by `python3 tools/compose_layout.py`. Press **L** in the
+viewer to see every spot where a person stands over it, and move spots in `layout.js`
+(section 8).
 
 **What still shows over your floor plan.** Room names and status lines (as text), a faint
 colour wash on rooms that are occupied or need preparation, and a small status lamp at each
@@ -231,7 +229,7 @@ who is lower on screen; good for desks and shelves), or `front` (always over peo
 
 1. Export the PNG with the exact name and size from the checklist.
 2. Put it in its folder under `assets/`.
-3. In the viewer, click **Reload art** (or reload the page).
+3. Reload the viewer page.
 
 That is all: no code, and no need to re-run the simulation. The *Artwork* panel says how
 many of your images were found and flags strips whose width is not a whole number of
@@ -292,8 +290,8 @@ Open **`tools/asset-preview.html`**:
 - The bottom right panel writes the exact `manifest.js` line for your settings, or says
   none is needed.
 
-The tool never writes anything. When it looks right, save the PNG into `assets/` and click
-**Reload art** in the viewer.
+The tool never writes anything. When it looks right, save the PNG into `assets/` and reload
+the viewer page.
 
 ## 10. Notes on motion
 

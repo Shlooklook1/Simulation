@@ -92,8 +92,6 @@
     $("btnSplit").onclick = toggleSplit;
     $("labelsSel").value = S.labels;
     $("labelsSel").onchange = (e) => { S.labels = e.target.value; Object.values(stages).forEach((s) => (s.viewer.opts.labels = S.labels)); };
-    $("btnReload").onclick = reloadArt;
-    $("btnTemplate").onclick = downloadTemplate;
     const scrub = $("scrub");
     scrub.addEventListener("input", () => { S.playing = false; seek(parseFloat(scrub.value)); syncControls(); });
     document.addEventListener("keydown", onKey);
@@ -454,7 +452,8 @@
     const sel = S.selection;
     let html;
     if (!sel || !s) {
-      html = `<p class="empty">Click a room, a group or an operator on the floor plan to see its state at this moment.</p>`;
+      html = `<p class="empty">Click a room, a group or an operator on the floor plan to see its state at this moment.</p>
+        <p class="empty">Each group is drawn as two people, whatever its size. Its tag gives the real size: <b>146·5</b> is group 146, 5 people.</p>`;
     } else {
       const R = s.replay, st = R.stateAt(S.t), t = S.t;
       const row = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
@@ -565,38 +564,13 @@
   }
 
   // ---------------------------------------------------------------- art
+  /** The Artwork panel: the credit, plus a note for any image that failed to load. */
   function renderAssetSummary() {
-    const s = assets.summary();
-    const ops = assets.variants.operators.length, vis = assets.variants.visitors.length;
-    const bg = !!assets.image(LAYOUT.layers.background);
-    let html = s.found
-      ? `<b>${s.found}</b> of your images loaded. ${ops} operator and ${vis} visitor looks; ${bg ? "illustrated" : "placeholder"} floor plan.`
-      : `Placeholders everywhere: no artwork found yet. Drop PNGs into <b>assets/</b> as described in ART_ASSET_GUIDE.md, then reload the art.`;
-    for (const w of s.warnings) html += `<span class="warn">${w.path}: ${w.note}</span>`;
+    let html = `All artwork is made by people, none of it is AI-generated. The project's author drew the ` +
+      `operators, the visitors and the state icons, collected the pixel-art asset packs (made by other ` +
+      `artists) and designed the rooms from them.`;
+    for (const w of assets.summary().warnings) html += `<span class="warn">${w.path}: ${w.note}</span>`;
     $("assetSummary").innerHTML = html;
-  }
-
-  /** Save the layout as a PNG to trace over (a guide for the artist, never put in assets/). */
-  function downloadTemplate() {
-    const c = LS.placeholder.layoutTemplate(LAYOUT);
-    c.toBlob((blob) => {
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `floorplan-template-${LAYOUT.world.width}x${LAYOUT.world.height}.png`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    }, "image/png");
-  }
-
-  async function reloadArt() {
-    const btn = $("btnReload");
-    btn.disabled = true;
-    await assets.load(true);
-    for (const s of Object.values(stages)) s.viewer.invalidatePlan();
-    renderAssetSummary();
-    btn.disabled = false;
   }
 
   // ---------------------------------------------------------------- test hooks
